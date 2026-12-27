@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Friend Live — Admin Website</title>
+<title>Friend Go — Admin Website</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b141a;color:#e9edef}
@@ -130,7 +130,7 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
         <option value="off">Off — demo ad plays</option>
       </select>
       <label>Ad title</label>
-      <input type="text" id="admAdTitle" maxlength="80" placeholder="e.g. Friend Live — Join our WhatsApp Channel">
+      <input type="text" id="admAdTitle" maxlength="80" placeholder="e.g. Friend Go — Join our WhatsApp Channel">
       <label>Ad text (optional)</label>
       <textarea id="admAdText" rows="2" maxlength="240" placeholder="e.g. Daily updates and new version links on our channel."></textarea>
       <label>Ad photo link (optional)</label>
@@ -167,7 +167,7 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
         <option value="off">Off — demo ad plays</option>
       </select>
       <label>Ad title</label>
-      <input type="text" id="chatAdmTitle" maxlength="80" placeholder="e.g. Friend Live — Join our WhatsApp Channel">
+      <input type="text" id="chatAdmTitle" maxlength="80" placeholder="e.g. Friend Go — Join our WhatsApp Channel">
       <label>Ad text (optional)</label>
       <textarea id="chatAdmText" rows="2" maxlength="240" placeholder="e.g. Daily updates and new version links on our channel."></textarea>
       <label>Ad photo link (optional)</label>
@@ -219,9 +219,9 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
       force-stopped phones see it when they next open the app (within 7 days).
       Tap opens the download link above. First save the new version link, then send.</p>
       <label>Notification title</label>
-      <input type="text" id="bcTitle" maxlength="80" value="🔄 Friend Live update available">
+      <input type="text" id="bcTitle" maxlength="80" value="🔄 Friend Go update available">
       <label>Notification message</label>
-      <textarea id="bcBody" rows="2" maxlength="240" placeholder="e.g. A new Friend Live version is available. Tap to download the update."></textarea>
+      <textarea id="bcBody" rows="2" maxlength="240" placeholder="e.g. A new Friend Go version is available. Tap to download the update."></textarea>
       <button class="btn green" id="bcSendBtn" onclick="adminSendBroadcast()">📣 Send notification to all users</button>
     </div>
 
@@ -723,7 +723,7 @@ function fillUpdateForm(upd){
   $("updNotes").value = upd.notes || "";
   if(upd.notes) $("bcBody").value = upd.notes;
   else if(!$("bcBody").value)
-    $("bcBody").value = "A new Friend Live version is available. Tap to download the update.";
+    $("bcBody").value = "A new Friend Go version is available. Tap to download the update.";
 }
 function adminSaveAppUpdate(){
   var vn = ($("updVersionName").value || "").trim();
@@ -1277,7 +1277,7 @@ function renderInviteComplete(){
 }
 function putInviteProfileInAd(uid){
   var u = DATA.userMap[uid] || {};
-  var name = u.name || "Friend Live User";
+  var name = u.name || "Friend Go User";
   var linkEl = $("inviteAdLink-" + uid);
   var linkUrl = linkEl ? (linkEl.value || "").trim() : "";
   if(linkUrl && linkUrl.indexOf("https://") !== 0){
@@ -1293,9 +1293,9 @@ function putInviteProfileInAd(uid){
   var photo = (u.photo && u.photo.indexOf("https://") === 0) ? u.photo : "";
   var data = {
     enabled: true,
-    title: ("🚀 " + name + " — Friend Live Pro").slice(0, 80),
+    title: ("🚀 " + name + " — Friend Go Pro").slice(0, 80),
     text: ((u.username ? "@" + u.username + " • " : "")
-      + "15 friends invite complete! 🏆 Friend Live Pro profile boost.").slice(0, 240),
+      + "15 friends invite complete! 🏆 Friend Go Pro profile boost.").slice(0, 240),
     imageUrl: photo, videoUrl: "", linkUrl: linkUrl,
     durationSec: sec, source: "inviteComplete",
     profileUid: uid, profileName: name,
@@ -1375,8 +1375,8 @@ function viewUser(uid){
         "1 free group, extra group Rs " + GROUP_EXTRA_PRICE);
       h += info("👥", (u.inviteCount || 0) + " / 15 invites"
         + (u.inviteCode ? " • Code: " + u.inviteCode : ""),
-        u.pro ? "🚀 Friend Live Pro on hai — profile boost (Followers list mein sab se upar)"
-              : "15 invites par Friend Live Pro milta hai (profile boost)");
+        u.pro ? "🚀 Friend Go Pro on hai — profile boost (Followers list mein sab se upar)"
+              : "15 invites par Friend Go Pro milta hai (profile boost)");
       h += info("🪙", (u.coins || 0) + " coins",
         "Coin balance • Ads today: " + (u.coinDay === coinTodayKey() ? (u.coinAdsToday || 0) : 0) + " / 5");
       var his = DATA.groups.filter(function(g){ return (g.members || []).indexOf(uid) >= 0; });
@@ -1399,12 +1399,12 @@ function viewUser(uid){
     });
 }
 
-/* ---------- Friend Live Pro (Admin boost) ---------- */
+/* ---------- Friend Go Pro (Admin boost) ---------- */
 function setUserPro(uid, give){
   var u = DATA.userMap[uid] || {};
   if(!confirm(give
-    ? 'Give Friend Live Pro to "' + (u.name || "this user") + '"?\n\nProfile boost on ho jayegi: Followers list mein sab se upar + PRO badge.'
-    : 'Remove Friend Live Pro from "' + (u.name || "this user") + '"? Profile boost band ho jayegi.')) return;
+    ? 'Give Friend Go Pro to "' + (u.name || "this user") + '"?\n\nProfile boost on ho jayegi: Followers list mein sab se upar + PRO badge.'
+    : 'Remove Friend Go Pro from "' + (u.name || "this user") + '"? Profile boost band ho jayegi.')) return;
   db.collection("friendUsers").doc(uid).update(give
     ? { pro: true, proSinceMs: Date.now(), proSource: "admin" }
     : { pro: false, proSinceMs: 0, proSource: "" })
