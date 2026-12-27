@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friend Live — Admin Website</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b141a;color:#e9edef}
+header{position:sticky;top:0;z-index:10;background:#1f2c34;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #2a3942}
+header h1{font-size:20px;margin:0;flex:1;min-width:160px}
+header h1 .live{color:#25d366}
+main{max-width:860px;margin:0 auto;padding:14px 14px 60px}
+.card{background:#111b21;border:1px solid #26323a;border-radius:16px;padding:16px;margin:14px 0}
+.card h2{margin:0 0 6px;font-size:19px}
+.card p.help{font-size:13.5px;opacity:.78;line-height:1.55;margin:0 0 10px}
+label{display:block;font-size:13.5px;font-weight:700;margin:12px 0 5px;opacity:.92}
+input[type=text],input[type=number],textarea,select{width:100%;padding:12px;border:1px solid #374045;border-radius:10px;font-size:16px;background:#2a3942;color:#e9edef;outline:none}
+textarea{resize:vertical}
+.btn{display:block;width:100%;border:0;border-radius:24px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin:12px 0 4px;background:#128c7e;color:#fff}
+.btn.green{background:#25d366;color:#06281a}
+.btn.purple{background:#7c4dff}
+.btn.grey{background:#2a3942;color:#e9edef}
+.btn.red{background:#c62828}
+.btn:disabled{opacity:.55;cursor:default}
+.smallbtn{border:0;border-radius:18px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;background:#128c7e;color:#fff;flex:none}
+.smallbtn.red{background:#c62828}
+.smallbtn.grey{background:#2a3942;color:#e9edef}
+.smallbtn.warn{background:#e53935}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a3942;border-radius:18px;padding:8px 13px;font-size:14px;font-weight:600}
+.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.statBox{background:#1c2429;border:1px solid #26323a;border-radius:14px;padding:14px;text-align:center}
+.statBox b{display:block;font-size:26px}
+.statBox span{font-size:13px;opacity:.75}
+.row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(128,128,128,.18);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.avatar{width:46px;height:46px;border-radius:50%;background:#2a3942;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.meta{flex:1;min-width:170px}
+.meta b{display:block;font-size:15.5px;overflow-wrap:anywhere}
+.meta span{display:block;font-size:13px;opacity:.75;line-height:1.45;overflow-wrap:anywhere}
+.meta a{color:#53bdeb}
+.empty{opacity:.7;text-align:center;padding:16px 8px;font-size:14.5px;line-height:1.55}
+.media{width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:#000;display:block;margin:10px 0}
+.shot{max-width:200px;border-radius:10px;display:block;margin:6px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#233138;color:#fff;padding:12px 18px;border-radius:24px;font-size:14.5px;max-width:92vw;text-align:center;display:none;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.msg{padding:9px 0;border-bottom:1px solid rgba(128,128,128,.15);font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.msg b{color:#25d366}
+.msg img,.msg video{max-width:240px;max-height:240px;border-radius:10px;display:block;margin:6px 0}
+.tag{display:inline-block;background:#2a3942;border-radius:12px;padding:2px 9px;font-size:12.5px;margin-left:6px}
+.tag.red{background:#5a1f1f;color:#ffb4ab}
+.search{margin:4px 0 8px}
+#loginCard{text-align:center;padding:34px 18px}
+#loginCard .lock{font-size:52px}
+.hidden{display:none!important}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header>
+  <h1>🛡️ Friend <span class="live">Live</span> Admin</h1>
+  <span id="whoami" style="font-size:13px;opacity:.8"></span>
+  <button class="smallbtn grey hidden" id="refreshBtn" onclick="loadAll()">↻ Refresh</button>
+  <button class="smallbtn grey hidden" id="signOutBtn" onclick="signOutAdmin()">Sign out</button>
+</header>
+<main>
+  <div class="card" id="loginCard">
+    <div class="lock">🔒</div>
+    <h2>Admin Website</h2>
+    <p class="help">Saare admin kaam sirf yahan hote hain — app mein Admin Panel nahi hai.<br>
+    Sign in with the Admin Google account. Only Admin emails can open this panel.</p>
+    <button class="btn green" id="loginBtn" onclick="signInAdmin()">Sign in with Google</button>
+    <p class="help" id="loginNote"></p>
+  </div>
+
+  <div id="panel" class="hidden">
+    <nav>
+      <a href="#payAccounts">💳 Payment Accounts</a><a href="#coinAd">🎬 Coin Ad</a><a href="#chatAd">💬 Chat Ad</a><a href="#inviteComplete">🏆 Invite Complete <span id="inviteCompleteCount"></span></a><a href="#appUpdate">🔄 App Update</a>
+      <a href="#userPayment">💳 User Payment <span id="userPaymentCount"></span></a><a href="#requests">📩 Requests</a><a href="#groups">👥 Groups</a>
+      <a href="#users">👤 Users</a><a href="#posts">📝 Posts</a>
+      <a href="#reports">🚩 Reports</a><a href="#feedback">💬 Feedback</a>
+    </nav>
+
+    <div class="card">
+      <div class="statGrid">
+        <div class="statBox"><b id="statUsers">…</b><span>Total Users</span></div>
+        <div class="statBox"><b id="statGroups">…</b><span>Total Groups</span></div>
+        <div class="statBox"><b id="statMsgs">…</b><span>Total Messages</span></div>
+      </div>
+      <p class="help" id="loadNote" style="margin-top:10px">Loading data…</p>
+    </div>
+
+    <div class="card" id="payAccounts">
+      <h2>💳 Payment Accounts — Admin apna JazzCash / Easypaisa lagao</h2>
+      <p class="help">Admin yahan <b>khud apna</b> JazzCash aur Easypaisa <b>naam (account title) + number</b> lagata hai — koi number pehle se code mein nahi hai. User app mein
+      <b>Buy plan</b> dabaye to pehle Bank / wallet transfer sheet aati hai, Continue par
+      yehi number cards mein dikhte hain (account title + number + Copy button).
+      User number copy karke payment karta hai, phir Confirm dabakar apni details +
+      payment screenshot submit karta hai — woh details neeche <b>Requests</b> mein aati hain.
+      Number khaali rakho to app mein saaf likha aayega ke Admin ne number abhi nahi lagaya.</p>
+      <label>JazzCash naam (account title) — Admin apna naam likho</label>
+      <input type="text" id="payJazzName" maxlength="60" placeholder="e.g. Awais Qureshi">
+      <label>JazzCash number — Admin apna number likho</label>
+      <input type="tel" id="payJazzNumber" maxlength="20" placeholder="03xxxxxxxxx">
+      <label>Easypaisa naam (account title) — Admin apna naam likho</label>
+      <input type="text" id="payEasyName" maxlength="60" placeholder="e.g. Awais Qureshi">
+      <label>Easypaisa number — Admin apna number likho</label>
+      <input type="tel" id="payEasyNumber" maxlength="20" placeholder="03xxxxxxxxx">
+      <label>SadaPay account title (optional)</label>
+      <input type="text" id="paySadaName" maxlength="60" placeholder="Optional">
+      <label>SadaPay number (optional)</label>
+      <input type="tel" id="paySadaNumber" maxlength="20" placeholder="Optional">
+      <div id="payAccountsStatus"></div>
+      <button class="btn green" onclick="adminSavePayAccounts()">💳 Save payment accounts</button>
+      <button class="btn red" onclick="adminRemovePayAccounts()">Remove numbers</button>
+    </div>
+
+    <div class="card" id="coinAd">
+      <h2>🎬 Coin Ad — Admin Ad</h2>
+      <p class="help">Set your own ad here. When a user taps <b>Watch ad</b> on the Coins page in the app,
+      this ad plays and coins are added after the full ad time. Add a photo or a video
+      (upload from phone, or paste a link), a title, and the link that opens when the user taps Open link.
+      If the ad is Off or empty, a demo ad plays instead. Set Ad seconds to your video length.</p>
+      <label>Ad On / Off</label>
+      <select id="admAdEnabled">
+        <option value="on">On — this ad plays</option>
+        <option value="off">Off — demo ad plays</option>
+      </select>
+      <label>Ad title</label>
+      <input type="text" id="admAdTitle" maxlength="80" placeholder="e.g. Friend Live — Join our WhatsApp Channel">
+      <label>Ad text (optional)</label>
+      <textarea id="admAdText" rows="2" maxlength="240" placeholder="e.g. Daily updates and new version links on our channel."></textarea>
+      <label>Ad photo link (optional)</label>
+      <input type="text" id="admAdImageUrl" maxlength="1000" placeholder="https://… photo link">
+      <input type="file" id="admAdImageFile" accept="image/*" class="hidden" onchange="adminAdPickImage(this)">
+      <button class="btn grey" onclick="document.getElementById('admAdImageFile').click()">🖼️ Upload ad photo from phone</button>
+      <div id="admAdImagePreview"></div>
+      <label>Ad video link (optional — video plays instead of photo)</label>
+      <input type="text" id="admAdVideoUrl" maxlength="1000" placeholder="https://… video link">
+      <input type="file" id="admAdVideoFile" accept="video/*" class="hidden" onchange="adminAdPickVideo(this)">
+      <button class="btn grey" onclick="document.getElementById('admAdVideoFile').click()">🎥 Upload ad video from phone</button>
+      <div id="admAdVideoPreview"></div>
+      <label>Open link (tap par ye khulega, optional)</label>
+      <input type="text" id="admAdLinkUrl" maxlength="1000" placeholder="https://whatsapp.com/channel/…">
+      <label>Ad seconds (5–60, coin itne second baad)</label>
+      <input type="number" id="admAdSeconds" min="5" max="60" placeholder="15">
+      <div id="admAdSource"></div>
+      <button class="btn purple" onclick="adminSaveAd()">🎬 Save ad</button>
+      <button class="btn red" onclick="adminRemoveAd()">Remove ad (demo ad chalega)</button>
+    </div>
+
+    <div class="card" id="chatAd">
+      <h2>💬 Chat Ad — Chats Page Ad</h2>
+      <p class="help">Set your own ad for the <b>Chats page</b> in the app. The ad card shows
+      at the top of the Chats page. When a user taps <b>Watch ad (+10 coins)</b>, this ad plays,
+      <b>10 coins</b> are added after the full ad time, and the next chat ad opens after
+      <b>10 minutes</b>. This is separate from the Coins page ad (5 ads a day, one every hour).
+      Add a photo or a video (upload from phone, or paste a link), a title, and the link that
+      opens when the user taps Open link. If the ad is Off or empty, a demo ad plays instead.
+      Set Ad seconds to your video length.</p>
+      <label>Chat ad On / Off</label>
+      <select id="chatAdmEnabled">
+        <option value="on">On — this ad plays on the Chats page</option>
+        <option value="off">Off — demo ad plays</option>
+      </select>
+      <label>Ad title</label>
+      <input type="text" id="chatAdmTitle" maxlength="80" placeholder="e.g. Friend Live — Join our WhatsApp Channel">
+      <label>Ad text (optional)</label>
+      <textarea id="chatAdmText" rows="2" maxlength="240" placeholder="e.g. Daily updates and new version links on our channel."></textarea>
+      <label>Ad photo link (optional)</label>
+      <input type="text" id="chatAdmImageUrl" maxlength="1000" placeholder="https://… photo link">
+      <input type="file" id="chatAdmImageFile" accept="image/*" class="hidden" onchange="chatAdPickImage(this)">
+      <button class="btn grey" onclick="document.getElementById('chatAdmImageFile').click()">🖼️ Upload chat ad photo from phone</button>
+      <div id="chatAdmImagePreview"></div>
+      <label>Ad video link (optional — video plays instead of photo)</label>
+      <input type="text" id="chatAdmVideoUrl" maxlength="1000" placeholder="https://… video link">
+      <input type="file" id="chatAdmVideoFile" accept="video/*" class="hidden" onchange="chatAdPickVideo(this)">
+      <button class="btn grey" onclick="document.getElementById('chatAdmVideoFile').click()">🎥 Upload chat ad video from phone</button>
+      <div id="chatAdmVideoPreview"></div>
+      <label>Open link (tap par ye khulega, optional)</label>
+      <input type="text" id="chatAdmLinkUrl" maxlength="1000" placeholder="https://whatsapp.com/channel/…">
+      <label>Ad seconds (5–60, coin itne second baad)</label>
+      <input type="number" id="chatAdmSeconds" min="5" max="60" placeholder="15">
+      <button class="btn purple" onclick="adminSaveChatAd()">💬 Save chat ad</button>
+      <button class="btn red" onclick="adminRemoveChatAd()">Remove chat ad (demo ad chalega)</button>
+    </div>
+
+    <div class="card" id="inviteComplete">
+      <h2>🏆 Invite Complete — 15 Friends</h2>
+      <p class="help">Jo user <b>15 friend invite</b> complete karega, us ki profile yahan
+      <b>automatic</b> aa jayegi. Admin yahan se us ki profile ko <b>Watch Ad</b> par laga sakta hai:
+      link likho (optional, tap par khulega) aur <b>Put profile in Watch Ad</b> dabao —
+      phir user Coins page par Watch ad dabaye to yehi profile photo, naam aur link chalega,
+      aur poora ad dekhne par coins milenge.</p>
+      <div id="inviteCompleteList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card" id="appUpdate">
+      <h2>🔄 App Update — New Version Link</h2>
+      <p class="help">Put the new version and its download link here. Users on an older version
+      see the update in the app and must update to continue. This same download link is added
+      automatically with every shared group message/photo. If this link is empty, sharing stops
+      for every user until you add it — so keep it fresh.</p>
+      <label>New version name</label>
+      <input type="text" id="updVersionName" maxlength="20" placeholder="e.g. 3.0.64">
+      <label>New version code</label>
+      <input type="number" id="updVersionCode" placeholder="e.g. 134">
+      <label>Download link</label>
+      <input type="text" id="updDownloadUrl" maxlength="500" placeholder="https://…">
+      <label>What is new (optional)</label>
+      <textarea id="updNotes" rows="2" maxlength="300" placeholder="e.g. Bug fixes and improvements"></textarea>
+      <button class="btn" onclick="adminSaveAppUpdate()">Save app update</button>
+      <h2 style="margin-top:26px">📣 Send Notification to All Users</h2>
+      <p class="help">Send an update notification to every user. Open apps get it at once;
+      closed apps get it within about a minute if their notification service is running;
+      force-stopped phones see it when they next open the app (within 7 days).
+      Tap opens the download link above. First save the new version link, then send.</p>
+      <label>Notification title</label>
+      <input type="text" id="bcTitle" maxlength="80" value="🔄 Friend Live update available">
+      <label>Notification message</label>
+      <textarea id="bcBody" rows="2" maxlength="240" placeholder="e.g. A new Friend Live version is available. Tap to download the update."></textarea>
+      <button class="btn green" id="bcSendBtn" onclick="adminSendBroadcast()">📣 Send notification to all users</button>
+    </div>
+
+    <div class="card" id="userPayment">
+      <h2>💳 User Payment — Payment Details</h2>
+      <p class="help">User app mein <b>More &gt; Payment Detail</b> (purple button) se ya
+      <b>Buy plan</b> se payment karke apni <b>profile photo, naam aur payment photo (screenshot)</b>
+      bhejta hai — saari payment details yahan ek jagah aati hain: Ad Plan Rs 299,
+      Blue Tick plans, Coin packs aur Extra Group. Payment photo check karke
+      <b>Approve</b> dabao to plan start hoga, <b>Reject</b> par nahi.</p>
+      <div id="userPaymentList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card" id="requests">
+      <h2>📩 Requests</h2>
+      <label>Group Requests — New Group (Accept = group bane ga) + Extra Group Rs 200</label>
+      <div id="groupReqList"><div class="empty">Loading…</div></div>
+      <label>Coin Requests — Buy Coins</label>
+      <div id="coinReqList"><div class="empty">Loading…</div></div>
+      <label>Blue Tick Requests — Group Verified</label>
+      <div id="btReqList"><div class="empty">Loading…</div></div>
+      <label>Ad Requests — User Ad Rs 299 (Approve = ad chalega)</label>
+      <div id="adReqList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card" id="groups">
+      <h2>👥 All Groups</h2>
+      <p class="help">Tap Messages to check a group's messages. Warn sends an admin warning
+      (3 warnings = group deleted with all messages).</p>
+      <input type="text" class="search" id="groupSearch" placeholder="🔍 Search group…" oninput="renderGroups()">
+      <div id="groupList"><div class="empty">Loading…</div></div>
+      <div id="groupMsgs"></div>
+    </div>
+
+    <div class="card" id="users">
+      <h2>👤 All Users</h2>
+      <input type="text" class="search" id="userSearch" placeholder="🔍 Search user…" oninput="renderUsers()">
+      <div id="userList"><div class="empty">Loading…</div></div>
+      <div id="userDetail"></div>
+    </div>
+
+    <div class="card" id="posts">
+      <h2>📝 Profile Posts (live, 24 hours)</h2>
+      <div id="postList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card" id="reports">
+      <h2>🚩 Reports</h2>
+      <div id="reportList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card" id="feedback">
+      <h2>💬 Feedback</h2>
+      <div id="feedbackList"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+<script>
+var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDUXbtylEIIEbUSCcG_T3ge4qxIEPceJUw",
+    authDomain: "friend-99ce0.firebaseapp.com",
+    projectId: "friend-99ce0",
+    storageBucket: "friend-99ce0.firebasestorage.app",
+    messagingSenderId: "191970557356",
+    appId: "1:191970557356:web:2bdb549ab10f7e6bc70e09",
+    measurementId: "G-V3EJVN0MGQ"
+  };
+var CLOUDINARY = { cloud: "svf8lyit", preset: "facefriend" };
+var ADMIN_EMAILS = ["zainahmedzain7890@gmail.com", "khanqureshi56296@gmail.com"];
+var GROUP_EXTRA_PRICE = 200;
+firebase.initializeApp(FIREBASE_CONFIG);
+var auth = firebase.auth(), db = firebase.firestore();
+var me = null;
+var DATA = { users: [], groups: [], groupReqs: [], coinReqs: [], btReqs: [], adReqs: [],
+             posts: [], reports: [], feedback: [], invites: [], currentAd: {}, userMap: {} };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function tsMs(v){ if(!v) return 0; if(typeof v === "number") return v;
+  if(v.toDate){ try{ return v.toDate().getTime(); }catch(e){ return 0; } }
+  if(v.seconds) return v.seconds * 1000; var t = new Date(v).getTime(); return isNaN(t) ? 0 : t; }
+function fmtTime(v){ var ms = tsMs(v); if(!ms) return "";
+  var d = new Date(ms);
+  return d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+var toastTimer = null;
+function toast(msg){ var t = $("toast"); t.textContent = msg; t.style.display = "block";
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.style.display = "none"; }, 4200); }
+function isAdminEmail(email){ return !!email && ADMIN_EMAILS.indexOf(String(email).toLowerCase()) >= 0; }
+function avatarHtml(photo, name){
+  if(photo) return '<img src="' + esc(photo) + '" alt="">';
+  return esc(String(name || "?").trim().charAt(0).toUpperCase() || "?");
+}
+function coinTodayKey(){ var d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+
+/* ---------- Sign in ---------- */
+function signInAdmin(){
+  var provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  $("loginNote").textContent = "Opening Google sign-in…";
+  auth.signInWithPopup(provider).catch(function(e){
+    if(e && (e.code === "auth/popup-blocked" || e.code === "auth/popup-closed-by-user"
+             || e.code === "auth/cancelled-popup-request")){
+      $("loginNote").textContent = "Popup band ho gaya — ab Google page khulega, wahan Admin account choose karo.";
+      auth.signInWithRedirect(provider);
+      return;
+    }
+    if(e && e.code === "auth/unauthorized-domain"){
+      $("loginNote").textContent = "⚠️ Ye website ka domain Firebase mein allowed nahi hai. "
+        + "Firebase console > Authentication > Settings > Authorized domains mein is website ka domain add karo, phir dobara try karo.";
+      return;
+    }
+    $("loginNote").textContent = "Sign-in failed: " + (e && e.message ? e.message : e);
+  });
+}
+function signOutAdmin(){ auth.signOut(); }
+auth.getRedirectResult().catch(function(e){
+  if(e && e.code === "auth/unauthorized-domain")
+    $("loginNote").textContent = "⚠️ Ye website ka domain Firebase mein allowed nahi hai. "
+      + "Firebase console > Authentication > Settings > Authorized domains mein is website ka domain add karo, phir dobara try karo.";
+});
+auth.onAuthStateChanged(function(user){
+  me = user;
+  if(user && isAdminEmail(user.email)){
+    $("loginCard").classList.add("hidden");
+    $("panel").classList.remove("hidden");
+    $("refreshBtn").classList.remove("hidden");
+    $("signOutBtn").classList.remove("hidden");
+    $("whoami").textContent = user.email;
+    loadAll();
+  } else {
+    $("panel").classList.add("hidden");
+    $("loginCard").classList.remove("hidden");
+    $("refreshBtn").classList.add("hidden");
+    $("signOutBtn").classList.add("hidden");
+    $("whoami").textContent = user ? user.email : "";
+    if(user){
+      $("loginNote").textContent = "⚠️ " + user.email + " Admin account nahi hai. "
+        + "Sign out karke Admin Google account se sign in karo.";
+      $("signOutBtn").classList.remove("hidden");
+    }
+  }
+});
+
+/* ---------- Load ---------- */
+function snapList(snap){ var out = []; if(snap) snap.forEach(function(d){
+  var x = d.data(); x.id = d.id; out.push(x); }); return out; }
+function loadAll(){
+  if(!me || !isAdminEmail(me.email)) return;
+  $("loadNote").textContent = "Loading data…";
+  function serverGet(q){ return q.get({source:"server"}).catch(function(){ return q.get(); }); }
+  Promise.all([
+    serverGet(db.collection("friendUsers")),
+    serverGet(db.collection("friendGroups")),
+    db.collection("friendFeedback").orderBy("createdAt","desc").limit(30).get().catch(function(){ return null; }),
+    db.collection("friendGroupRequests").get().catch(function(){ return null; }),
+    db.collection("friendCoinRequests").get().catch(function(){ return null; }),
+    db.collection("friendBlueTickRequests").get().catch(function(){ return null; }),
+    db.collection("friendAppUpdate").doc("main").get().catch(function(){ return null; }),
+    db.collection("friendAdminAd").doc("main").get().catch(function(){ return null; }),
+    db.collection("friendPosts").orderBy("createdAtMs","desc").limit(100).get().catch(function(){ return null; }),
+    db.collection("friendReports").orderBy("createdAtMs","desc").limit(50).get().catch(function(){ return null; }),
+    db.collection("friendInvites").limit(2000).get().catch(function(){ return null; }),
+    db.collection("friendAdminAd").doc("chat").get().catch(function(){ return null; }),
+    db.collection("friendAdRequests").get().catch(function(){ return null; }),
+    db.collection("friendPayAccounts").doc("main").get().catch(function(){ return null; })
+  ]).then(function(res){
+    var users = snapList(res[0]);
+    DATA.groups = snapList(res[1]);
+    DATA.feedback = snapList(res[2]);
+    DATA.groupReqs = snapList(res[3]);
+    DATA.coinReqs = snapList(res[4]);
+    DATA.btReqs = snapList(res[5]);
+    DATA.posts = snapList(res[8]);
+    DATA.reports = snapList(res[9]);
+    DATA.invites = snapList(res[10]);
+    DATA.adReqs = snapList(res[12]);
+    /* Jo user friendUsers mein na ho (group member / post / request
+       mein aaya ho) wo bhi list mein dikhe, ginti kam na ho. */
+    DATA.userMap = {}; DATA.users = [];
+    users.forEach(function(u){ u._profileSaved = true; DATA.userMap[u.id] = u; DATA.users.push(u); });
+    function addKnown(uid, name, photo, email){
+      if(!uid) return;
+      if(!DATA.userMap[uid]){
+        var nu = { id: uid, name: name || "User", photo: photo || "", email: email || "", _profileSaved: false };
+        DATA.userMap[uid] = nu; DATA.users.push(nu);
+      } else {
+        if(!DATA.userMap[uid].name && name) DATA.userMap[uid].name = name;
+        if(!DATA.userMap[uid].photo && photo) DATA.userMap[uid].photo = photo;
+        if(!DATA.userMap[uid].email && email) DATA.userMap[uid].email = email;
+      }
+    }
+    DATA.groups.forEach(function(g){
+      (g.members || []).forEach(function(uid){
+        var mi = (g.memberInfo || {})[uid] || {};
+        addKnown(uid, mi.name, mi.photo, "");
+      });
+      if(g.creatorUid) addKnown(g.creatorUid, g.creatorName, "", "");
+    });
+    DATA.posts.forEach(function(p){ addKnown(p.uid, p.name, p.photo, ""); });
+    [DATA.groupReqs, DATA.coinReqs, DATA.btReqs, DATA.adReqs].forEach(function(list){
+      list.forEach(function(r){ addKnown(r.uid, r.name, r.photo, r.email); });
+    });
+    DATA.users.sort(function(a,b){ return String(a.name || "").localeCompare(String(b.name || "")); });
+    $("statUsers").textContent = DATA.users.length;
+    $("statGroups").textContent = DATA.groups.length;
+    fillAdForm(res[7] && res[7].exists ? res[7].data() : {});
+    fillPayAccounts(res[13] && res[13].exists ? res[13].data() : {});
+    fillChatAdForm(res[11] && res[11].exists ? res[11].data() : {});
+    fillUpdateForm(res[6] && res[6].exists ? res[6].data() : {});
+    DATA.users.forEach(function(u){
+      var recs = DATA.invites.filter(function(x){ return x.inviterUid === u.id; });
+      u._inviteRecords = recs.length;
+      u._inviteEffective = Math.max(u.inviteCount || 0, recs.length);
+      recs.sort(function(a,b){ return (a.createdAtMs || tsMs(a.createdAt) || 0) - (b.createdAtMs || tsMs(b.createdAt) || 0); });
+      u._inviteCompleteMs = recs.length >= 15 ? (recs[14].createdAtMs || tsMs(recs[14].createdAt) || 0) : 0;
+    });
+    renderRequests(); renderUserPayments(); renderGroups(); renderUsers(); renderInviteComplete(); renderPosts(); renderReports(); renderFeedback();
+    $("loadNote").textContent = "Data loaded ✅ " + fmtTime(Date.now());
+    var msgTotal = 0, pending = [];
+    DATA.groups.forEach(function(g){
+      pending.push(db.collection("friendGroups").doc(g.id).collection("messages").get()
+        .then(function(ms){ msgTotal += ms.size; }).catch(function(){}));
+    });
+    return Promise.all(pending).then(function(){ $("statMsgs").textContent = msgTotal; });
+  }).catch(function(e){
+    $("loadNote").textContent = "Could not load admin data: " + e.message
+      + " — permission error ho to Firebase rules check karo.";
+  });
+}
+function sortReqs(list){
+  return list.slice().sort(function(a,b){
+    var pa = a.status === "pending" ? 0 : 1, pb = b.status === "pending" ? 0 : 1;
+    if(pa !== pb) return pa - pb;
+    return (b.createdAtMs || tsMs(b.createdAt) || 0) - (a.createdAtMs || tsMs(a.createdAt) || 0);
+  });
+}
+function payDetailsHtml(r){
+  if(!r || !r.paidWith) return "";
+  var h = '<span>Paid with: ' + esc(r.paidWith) + ' • ' + esc(r.payerName || "")
+    + ' • ' + esc(r.payerNumber || "") + ' • Rs ' + (r.amountRsPaid || r.priceRs || 0)
+    + (r.transactionId ? ' • Txn: ' + esc(r.transactionId) : '') + '</span>';
+  if(r.screenshotUrl)
+    h += '<a href="' + esc(r.screenshotUrl) + '" target="_blank">📷 View payment screenshot</a>'
+      + '<img class="shot" src="' + esc(r.screenshotUrl) + '" alt="Payment screenshot">';
+  return h;
+}
+function decidedHtml(r, label){
+  return '<div class="row"><div class="meta"><b style="font-size:14.5px">' + esc(label)
+    + ' — ' + (r.status === "approved" ? "Approved ✅" : "Rejected ❌") + '</b>'
+    + '<span>' + esc(r.email || "") + ' • ' + fmtTime(r.decidedAt || r.createdAt || r.createdAtMs) + '</span></div></div>';
+}
+</script>
+<script>
+/* ---------- Payment Accounts (v3.0.70) ---------- */
+function fillPayAccounts(d){
+  d = d || {};
+  $("payJazzName").value = d.jazzcashName || "";
+  $("payJazzNumber").value = d.jazzcashNumber || "";
+  $("payEasyName").value = d.easypaisaName || "";
+  $("payEasyNumber").value = d.easypaisaNumber || "";
+  $("paySadaName").value = d.sadapayName || "";
+  $("paySadaNumber").value = d.sadapayNumber || "";
+  var st = $("payAccountsStatus");
+  if(st){
+    var lines = [];
+    if(d.jazzcashNumber) lines.push("🔴 JazzCash: <b>" + esc(d.jazzcashName || "") + "</b> — " + esc(d.jazzcashNumber));
+    if(d.easypaisaNumber) lines.push("🟢 Easypaisa: <b>" + esc(d.easypaisaName || "") + "</b> — " + esc(d.easypaisaNumber));
+    if(d.sadapayNumber) lines.push("SadaPay: <b>" + esc(d.sadapayName || "") + "</b> — " + esc(d.sadapayNumber));
+    st.innerHTML = lines.length
+      ? '<p class="help" style="background:rgba(37,211,102,.14);border-radius:10px;padding:10px">✅ Abhi save hai — user ko app mein yehi dikhega:<br>' + lines.join("<br>") + '</p>'
+      : '<p class="help" style="background:rgba(255,176,32,.16);border-radius:10px;padding:10px">⚠️ Abhi koi number save nahi hai. Admin apna JazzCash / Easypaisa naam + number likh kar Save dabao — tab user ko app mein number dikhega.</p>';
+  }
+}
+function adminSavePayAccounts(){
+  if(!me || !isAdminEmail(me.email)) return;
+  var data = {
+    jazzcashName: $("payJazzName").value.trim().slice(0,60),
+    jazzcashNumber: $("payJazzNumber").value.trim().slice(0,20),
+    easypaisaName: $("payEasyName").value.trim().slice(0,60),
+    easypaisaNumber: $("payEasyNumber").value.trim().slice(0,20),
+    sadapayName: $("paySadaName").value.trim().slice(0,60),
+    sadapayNumber: $("paySadaNumber").value.trim().slice(0,20),
+    updatedAtMs: Date.now()
+  };
+  var nums = [data.jazzcashNumber, data.easypaisaNumber, data.sadapayNumber];
+  for(var i=0;i<nums.length;i++){
+    if(nums[i] && !/^[0-9+\-\s]{8,20}$/.test(nums[i])){
+      alert("Number sahi likho — sirf digits, maslan 03xxxxxxxxx"); return;
+    }
+  }
+  if(!data.jazzcashNumber && !data.easypaisaNumber){
+    alert("Kam az kam ek number (JazzCash ya Easypaisa) likho"); return;
+  }
+  if(data.jazzcashNumber && data.jazzcashName.length < 3){
+    alert("JazzCash ka naam (account title) bhi likho"); return;
+  }
+  if(data.easypaisaNumber && data.easypaisaName.length < 3){
+    alert("Easypaisa ka naam (account title) bhi likho"); return;
+  }
+  if(data.sadapayNumber && data.sadapayName.length < 3){
+    alert("SadaPay ka naam (account title) bhi likho"); return;
+  }
+  var ref = db.collection("friendPayAccounts").doc("main");
+  ref.set(data).then(function(){ return ref.get({source:"server"}); })
+  .then(function(snap){
+    var d = snap.exists ? snap.data() : {};
+    fillPayAccounts(d);
+    if((d.jazzcashNumber || "") !== data.jazzcashNumber
+       || (d.easypaisaNumber || "") !== data.easypaisaNumber)
+      throw new Error("Save verify nahi hua, dobara Save dabao");
+    alert("Payment accounts save ho gaye ✅ Ab user Buy plan / Payment Detail par yehi naam + number dekhega.");
+  }).catch(function(e){
+    alert("Save nahi hua: " + e.message + " — permission error ho to friendPayAccounts rules publish karo.");
+  });
+}
+function adminRemovePayAccounts(){
+  if(!me || !isAdminEmail(me.email)) return;
+  if(!confirm("Payment number hata dein? App mein likha aayega ke Admin ne number abhi nahi lagaya.")) return;
+  db.collection("friendPayAccounts").doc("main").delete().then(function(){
+    fillPayAccounts({});
+    alert("Payment numbers hata diye.");
+  }).catch(function(e){ alert("Remove nahi hua: " + e.message); });
+}
+
+/* ---------- Coin Ad ---------- */
+function fillAdForm(cad){
+  DATA.currentAd = cad || {};
+  var src = $("admAdSource");
+  if(src) src.innerHTML = (cad && cad.source === "inviteComplete" && cad.profileName)
+    ? '<p class="help" style="background:rgba(124,77,255,.16);border-radius:10px;padding:10px">🏆 Watch Ad par abhi <b>'
+      + esc(cad.profileName) + '</b> ki profile lagi hai (Invite Complete se).</p>' : "";
+  $("admAdEnabled").value = cad.enabled === true ? "on" : "off";
+  $("admAdTitle").value = cad.title || "";
+  $("admAdText").value = cad.text || "";
+  $("admAdImageUrl").value = cad.imageUrl || "";
+  $("admAdVideoUrl").value = cad.videoUrl || "";
+  $("admAdLinkUrl").value = cad.linkUrl || "";
+  $("admAdSeconds").value = cad.durationSec || 15;
+  $("admAdImagePreview").innerHTML = cad.imageUrl
+    ? '<img class="media" src="' + esc(cad.imageUrl) + '" alt="Current ad photo">' : "";
+  $("admAdVideoPreview").innerHTML = cad.videoUrl
+    ? '<video class="media" src="' + esc(cad.videoUrl) + '" controls playsinline preload="metadata"></video>' : "";
+}
+function adminAdUrlOk(u){ return !u || u.indexOf("https://") === 0; }
+function adminSaveAd(){
+  var enabled = $("admAdEnabled").value === "on";
+  var title = ($("admAdTitle").value || "").trim().slice(0, 80);
+  var text = ($("admAdText").value || "").trim().slice(0, 240);
+  var imageUrl = ($("admAdImageUrl").value || "").trim();
+  var videoUrl = ($("admAdVideoUrl").value || "").trim();
+  var linkUrl = ($("admAdLinkUrl").value || "").trim();
+  var sec = parseInt($("admAdSeconds").value, 10);
+  if(!(sec >= 5)) sec = 15;
+  if(sec > 60) sec = 60;
+  if(!adminAdUrlOk(imageUrl) || !adminAdUrlOk(videoUrl) || !adminAdUrlOk(linkUrl)){
+    toast("Every link must start with https://"); return;
+  }
+  if(enabled && !title && !text && !imageUrl && !videoUrl){
+    toast("Write an ad title or add a photo/video first"); return;
+  }
+  var data = { enabled: enabled, title: title, text: text,
+               imageUrl: imageUrl, videoUrl: videoUrl, linkUrl: linkUrl,
+               durationSec: sec, source: "manual", profileUid: "", profileName: "",
+               updatedAtMs: Date.now(), updatedBy: me.email || "" };
+  db.collection("friendAdminAd").doc("main").set(data).then(function(){
+    toast(enabled ? "Ad saved ✅ Users will now see this ad on Watch ad"
+                  : "Ad saved (Off) ✅ Demo ad will play");
+    fillAdForm(data);
+  }).catch(function(e){
+    toast("Could not save ad: " + e.message
+      + " — permission error ho to friendAdminAd rules publish karo.");
+  });
+}
+function adminRemoveAd(){
+  if(!confirm("Remove your ad? Users will see the demo ad again.")) return;
+  db.collection("friendAdminAd").doc("main")
+    .set({ enabled: false, updatedAtMs: Date.now(), updatedBy: me.email || "" }, { merge: true })
+    .then(function(){ toast("Ad removed ✅ Demo ad will play"); loadAll(); })
+    .catch(function(e){ toast("Could not remove ad: " + e.message); });
+}
+function uploadToCloudinary(file, kind){
+  var fd = new FormData(); fd.append("file", file); fd.append("upload_preset", CLOUDINARY.preset);
+  return fetch("https://api.cloudinary.com/v1_1/" + CLOUDINARY.cloud + "/" + kind + "/upload",
+               { method: "POST", body: fd })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j.secure_url) throw new Error((j.error && j.error.message) || "Upload failed");
+      return j.secure_url;
+    });
+}
+function adminAdPickImage(inp){
+  var f = inp.files[0]; inp.value = "";
+  if(!f) return;
+  toast("Uploading ad photo…");
+  uploadToCloudinary(f, "image").then(function(url){
+    $("admAdImageUrl").value = url;
+    $("admAdImagePreview").innerHTML = '<img class="media" src="' + esc(url) + '" alt="Ad photo">';
+    toast("Photo uploaded ✅ Now tap Save ad");
+  }).catch(function(e){ toast("Photo upload failed: " + e.message); });
+}
+function adminAdPickVideo(inp){
+  var f = inp.files[0]; inp.value = "";
+  if(!f) return;
+  if(f.type && f.type.indexOf("video") !== 0){ toast("Choose a video file"); return; }
+  if(f.size > 100 * 1024 * 1024){ toast("Video is too big (max 100 MB). Choose a smaller video."); return; }
+  toast("Uploading ad video… please wait");
+  uploadToCloudinary(f, "video").then(function(url){
+    $("admAdVideoUrl").value = url;
+    $("admAdVideoPreview").innerHTML =
+      '<video class="media" src="' + esc(url) + '" controls playsinline preload="metadata"></video>';
+    toast("Video uploaded ✅ Set Ad seconds to the video length, then tap Save ad");
+  }).catch(function(e){ toast("Video upload failed: " + e.message); });
+}
+
+/* ---------- Chat Ad (Chats page, har 10 minute, +10 coins) ---------- */
+function fillChatAdForm(cad){
+  cad = cad || {};
+  $("chatAdmEnabled").value = cad.enabled === true ? "on" : "off";
+  $("chatAdmTitle").value = cad.title || "";
+  $("chatAdmText").value = cad.text || "";
+  $("chatAdmImageUrl").value = cad.imageUrl || "";
+  $("chatAdmVideoUrl").value = cad.videoUrl || "";
+  $("chatAdmLinkUrl").value = cad.linkUrl || "";
+  $("chatAdmSeconds").value = cad.durationSec || 15;
+  $("chatAdmImagePreview").innerHTML = cad.imageUrl
+    ? '<img class="media" src="' + esc(cad.imageUrl) + '" alt="Current chat ad photo">' : "";
+  $("chatAdmVideoPreview").innerHTML = cad.videoUrl
+    ? '<video class="media" src="' + esc(cad.videoUrl) + '" controls playsinline preload="metadata"></video>' : "";
+}
+function adminSaveChatAd(){
+  var enabled = $("chatAdmEnabled").value === "on";
+  var title = ($("chatAdmTitle").value || "").trim().slice(0, 80);
+  var text = ($("chatAdmText").value || "").trim().slice(0, 240);
+  var imageUrl = ($("chatAdmImageUrl").value || "").trim();
+  var videoUrl = ($("chatAdmVideoUrl").value || "").trim();
+  var linkUrl = ($("chatAdmLinkUrl").value || "").trim();
+  var sec = parseInt($("chatAdmSeconds").value, 10);
+  if(!(sec >= 5)) sec = 15;
+  if(sec > 60) sec = 60;
+  if(!adminAdUrlOk(imageUrl) || !adminAdUrlOk(videoUrl) || !adminAdUrlOk(linkUrl)){
+    toast("Every link must start with https://"); return;
+  }
+  if(enabled && !title && !text && !imageUrl && !videoUrl){
+    toast("Write a chat ad title or add a photo/video first"); return;
+  }
+  var data = { enabled: enabled, title: title, text: text,
+               imageUrl: imageUrl, videoUrl: videoUrl, linkUrl: linkUrl,
+               durationSec: sec, source: "chatManual",
+               updatedAtMs: Date.now(), updatedBy: me.email || "" };
+  db.collection("friendAdminAd").doc("chat").set(data).then(function(){
+    toast(enabled ? "Chat ad saved ✅ Users will now see this ad on the Chats page"
+                  : "Chat ad saved (Off) ✅ Demo ad will play");
+    fillChatAdForm(data);
+  }).catch(function(e){
+    toast("Could not save chat ad: " + e.message
+      + " — permission error ho to friendAdminAd rules publish karo.");
+  });
+}
+function adminRemoveChatAd(){
+  if(!confirm("Remove your chat ad? Users will see the demo ad again on the Chats page.")) return;
+  db.collection("friendAdminAd").doc("chat")
+    .set({ enabled: false, updatedAtMs: Date.now(), updatedBy: me.email || "" }, { merge: true })
+    .then(function(){ toast("Chat ad removed ✅ Demo ad will play"); loadAll(); })
+    .catch(function(e){ toast("Could not remove chat ad: " + e.message); });
+}
+function chatAdPickImage(inp){
+  var f = inp.files[0]; inp.value = "";
+  if(!f) return;
+  toast("Uploading chat ad photo…");
+  uploadToCloudinary(f, "image").then(function(url){
+    $("chatAdmImageUrl").value = url;
+    $("chatAdmImagePreview").innerHTML = '<img class="media" src="' + esc(url) + '" alt="Chat ad photo">';
+    toast("Photo uploaded ✅ Now tap Save chat ad");
+  }).catch(function(e){ toast("Photo upload failed: " + e.message); });
+}
+function chatAdPickVideo(inp){
+  var f = inp.files[0]; inp.value = "";
+  if(!f) return;
+  if(f.type && f.type.indexOf("video") !== 0){ toast("Choose a video file"); return; }
+  if(f.size > 100 * 1024 * 1024){ toast("Video is too big (max 100 MB). Choose a smaller video."); return; }
+  toast("Uploading chat ad video… please wait");
+  uploadToCloudinary(f, "video").then(function(url){
+    $("chatAdmVideoUrl").value = url;
+    $("chatAdmVideoPreview").innerHTML =
+      '<video class="media" src="' + esc(url) + '" controls playsinline preload="metadata"></video>';
+    toast("Video uploaded ✅ Set Ad seconds to the video length, then tap Save chat ad");
+  }).catch(function(e){ toast("Video upload failed: " + e.message); });
+}
+
+/* ---------- App update + broadcast ---------- */
+function fillUpdateForm(upd){
+  $("updVersionName").value = upd.versionName || "";
+  $("updVersionCode").value = upd.versionCode || "";
+  $("updDownloadUrl").value = upd.downloadUrl || "";
+  $("updNotes").value = upd.notes || "";
+  if(upd.notes) $("bcBody").value = upd.notes;
+  else if(!$("bcBody").value)
+    $("bcBody").value = "A new Friend Live version is available. Tap to download the update.";
+}
+function adminSaveAppUpdate(){
+  var vn = ($("updVersionName").value || "").trim();
+  var vc = parseInt($("updVersionCode").value, 10);
+  var url = ($("updDownloadUrl").value || "").trim();
+  var notes = ($("updNotes").value || "").trim();
+  if(vn.length < 3){ toast("Write the new version name, e.g. 3.0.64"); return; }
+  if(!(vc > 0)){ toast("Write the new version code number, e.g. 134"); return; }
+  if(url.indexOf("https://") !== 0){ toast("Paste the full download link starting with https://"); return; }
+  var data = { versionName: vn, versionCode: vc, downloadUrl: url, notes: notes,
+               forceUpdate: true, updatedAtMs: Date.now(), updatedBy: me.email || "" };
+  db.collection("friendAppUpdate").doc("main").set(data).then(function(){
+    toast("App update saved ✅ Users on an older version will now see v" + vn);
+  }).catch(function(e){ toast("Could not save: " + e.message); });
+}
+function adminSendBroadcast(){
+  var title = ($("bcTitle").value || "").trim();
+  var body = ($("bcBody").value || "").trim();
+  var url = ($("updDownloadUrl").value || "").trim();
+  var vn = ($("updVersionName").value || "").trim();
+  var vc = parseInt($("updVersionCode").value, 10);
+  if(title.length < 3){ toast("Write a notification title"); return; }
+  if(body.length < 3){ toast("Write the notification message"); return; }
+  if(url && url.indexOf("https://") !== 0){ toast("Download link must start with https://"); return; }
+  if(!confirm("Send this notification to all users?\n\nOpen apps get it at once. "
+    + "Closed apps get it within about a minute if their notification service is running; "
+    + "force-stopped phones see it when they next open the app (within 7 days).")) return;
+  var btn = $("bcSendBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  db.collection("friendBroadcasts").add({
+    title: title, body: body, kind: url ? "update" : "announcement",
+    downloadUrl: url, versionName: vn, versionCode: (vc > 0 ? vc : 0),
+    sentBy: me.email || "", createdAtMs: Date.now(),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    toast("📣 Notification sent to all users ✅");
+  }).catch(function(e){
+    toast(e && e.code === "permission-denied"
+      ? "Could not send — Firebase rules publish nahi hain"
+      : "Could not send: " + (e && e.message ? e.message : e));
+  }).then(function(){ btn.disabled = false; btn.textContent = "📣 Send notification to all users"; });
+}
+
+
+/* ---------- User Payment (v3.0.71) ----------
+   Sab payment requests ek jagah: user ki profile photo,
+   naam, plan, payment photo (screenshot) aur details.
+   Approve/Reject purane handlers hi istemal karte hain. */
+function userPaymentItems(){
+  var items = [];
+  (DATA.adReqs || []).forEach(function(r){
+    items.push({ r: r, label: "📣 Ad Plan — Rs " + (r.priceRs || 299)
+      + (r.adTitle ? " • " + r.adTitle : "")
+      + " • " + (r.placement === "both" ? "Chats + Coins" : r.placement === "coin" ? "Coins page" : "Chats page"),
+      approve: "approveAdReq('" + r.id + "')", reject: "rejectAdReq('" + r.id + "')" });
+  });
+  (DATA.btReqs || []).forEach(function(r){
+    items.push({ r: r, label: "Blue Tick " + (r.months || 0) + " months — Rs " + (r.priceRs || 0)
+      + (r.targetType === "user" ? " • account" : " • group " + (r.groupName || "")),
+      approve: "approveBlueTick('" + r.id + "')", reject: "rejectBlueTick('" + r.id + "')" });
+  });
+  (DATA.coinReqs || []).forEach(function(r){
+    items.push({ r: r, label: "🪙 " + (r.packCoins || 0) + " coins — Rs " + (r.priceRs || 0),
+      approve: "approveCoinReq('" + r.id + "')", reject: "rejectCoinReq('" + r.id + "')" });
+  });
+  (DATA.groupReqs || []).filter(function(r){ return r.type !== "create"; }).forEach(function(r){
+    items.push({ r: r, label: "👥 Extra Group — Rs " + (r.amount || GROUP_EXTRA_PRICE),
+      approve: "approveExtraGroup('" + r.id + "','" + r.uid + "')",
+      reject: "rejectGroupReq('" + r.id + "')" });
+  });
+  items.sort(function(a, b){
+    var pa = a.r.status === "pending" ? 0 : 1, pb = b.r.status === "pending" ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    return (b.r.createdAtMs || tsMs(b.r.createdAt) || 0) - (a.r.createdAtMs || tsMs(a.r.createdAt) || 0);
+  });
+  return items;
+}
+function renderUserPayments(){
+  var box = $("userPaymentList");
+  if (!box) return;
+  var items = userPaymentItems();
+  var pend = items.filter(function(x){ return x.r.status === "pending"; });
+  var cnt = $("userPaymentCount");
+  if (cnt) cnt.textContent = pend.length ? "(" + pend.length + " pending)" : "";
+  if (!items.length) { box.innerHTML = '<div class="empty">Abhi koi user payment nahi aayi</div>'; return; }
+  var h = pend.length ? "" : '<div class="empty">No pending user payments</div>';
+  pend.forEach(function(x){
+    var r = x.r;
+    h += '<div class="row"><div class="avatar">' + avatarHtml(r.photo, r.name) + '</div>'
+      + '<div class="meta"><b>' + esc(r.name || "User") + ' — ' + esc(x.label) + '</b>'
+      + '<span>' + esc([r.username ? "@" + r.username : "", r.email || ""].filter(Boolean).join(" • "))
+      + ' • ' + fmtTime(r.createdAt || r.createdAtMs) + ' • ⏳ Pending</span>'
+      + (r.adText ? '<span>' + esc(r.adText) + '</span>' : '')
+      + (r.adLinkUrl ? '<a href="' + esc(r.adLinkUrl) + '" target="_blank">🔗 ' + esc(r.adLinkUrl) + '</a>' : '')
+      + (r.adVideoUrl ? '<video class="shot" src="' + esc(r.adVideoUrl) + '" controls playsinline preload="metadata"></video>'
+         : r.adImageUrl ? '<img class="shot" src="' + esc(r.adImageUrl) + '" alt="Ad photo">' : '')
+      + payDetailsHtml(r) + '</div>'
+      + '<button class="smallbtn" onclick="' + x.approve + '">Approve</button>'
+      + '<button class="smallbtn red" onclick="' + x.reject + '">Reject</button></div>';
+  });
+  items.filter(function(x){ return x.r.status !== "pending"; }).slice(0, 15).forEach(function(x){
+    h += decidedHtml(x.r, (x.r.name || "User") + " — " + x.label);
+  });
+  box.innerHTML = h;
+}
+/* ---------- Requests ---------- */
+function renderRequests(){
+  var greqs = sortReqs(DATA.groupReqs);
+  var pend = greqs.filter(function(r){ return r.status === "pending"; });
+  var h = pend.length ? "" : '<div class="empty">No pending group requests</div>';
+  pend.forEach(function(r){
+    if(r.type === "create"){
+      h += '<div class="row"><div class="avatar">' + avatarHtml(r.groupPhotoUrl || r.photo, r.groupName || r.name) + '</div>'
+        + '<div class="meta"><b>👥 ' + esc(r.groupName || "Group") + '</b>'
+        + '<span>' + esc(r.name || "User") + (r.username ? " @" + esc(r.username) : "")
+        + (r.groupDescription ? " • " + esc(r.groupDescription) : "")
+        + ' • ' + fmtTime(r.createdAt || r.createdAtMs) + '</span></div>'
+        + '<button class="smallbtn" onclick="approveGroupCreate(\'' + r.id + '\')">Accept</button>'
+        + '<button class="smallbtn red" onclick="rejectGroupReq(\'' + r.id + '\')">Reject</button></div>';
+    } else {
+      h += '<div class="row"><div class="avatar">' + avatarHtml(r.photo, r.name) + '</div>'
+        + '<div class="meta"><b>' + esc(r.name || "User") + '</b>'
+        + '<span>' + esc([r.username ? "@" + r.username : "", r.email || ""].filter(Boolean).join(" • "))
+        + ' • Rs ' + (r.amount || GROUP_EXTRA_PRICE) + ' • ' + fmtTime(r.createdAt || r.createdAtMs) + '</span></div>'
+        + '<button class="smallbtn" onclick="approveExtraGroup(\'' + r.id + '\',\'' + r.uid + '\')">Approve</button>'
+        + '<button class="smallbtn red" onclick="rejectGroupReq(\'' + r.id + '\')">Reject</button></div>';
+    }
+  });
+  greqs.filter(function(r){ return r.status !== "pending"; }).slice(0, 10).forEach(function(r){
+    h += decidedHtml(r, (r.name || "User") + (r.type === "create" && r.groupName ? " — 👥 " + r.groupName : ""));
+  });
+  $("groupReqList").innerHTML = h;
+
+  var creqs = sortReqs(DATA.coinReqs);
+  var cpend = creqs.filter(function(r){ return r.status === "pending"; });
+  h = cpend.length ? "" : '<div class="empty">No pending coin requests</div>';
+  cpend.forEach(function(r){
+    h += '<div class="row"><div class="avatar">' + avatarHtml(r.photo, r.name) + '</div>'
+      + '<div class="meta"><b>' + esc(r.name || "User") + ' — 🪙 ' + (r.packCoins || 0) + ' coins</b>'
+      + '<span>' + esc([r.username ? "@" + r.username : "", r.email || ""].filter(Boolean).join(" • "))
+      + ' • Rs ' + (r.priceRs || 0) + ' • ' + fmtTime(r.createdAt || r.createdAtMs) + '</span>'
+      + payDetailsHtml(r) + '</div>'
+      + '<button class="smallbtn" onclick="approveCoinReq(\'' + r.id + '\')">Approve</button>'
+      + '<button class="smallbtn red" onclick="rejectCoinReq(\'' + r.id + '\')">Reject</button></div>';
+  });
+  creqs.filter(function(r){ return r.status !== "pending"; }).slice(0, 10).forEach(function(r){
+    h += decidedHtml(r, (r.name || "User") + " — 🪙 " + (r.packCoins || 0) + " coins • Rs " + (r.priceRs || 0));
+  });
+  $("coinReqList").innerHTML = h;
+
+  var btreqs = sortReqs(DATA.btReqs);
+  var bpend = btreqs.filter(function(r){ return r.status === "pending"; });
+  h = bpend.length ? "" : '<div class="empty">No pending blue tick requests</div>';
+  bpend.forEach(function(r){
+    h += '<div class="row"><div class="avatar">' + avatarHtml(r.photo, r.name) + '</div>'
+      + '<div class="meta"><b>' + esc(r.targetType === "user" ? ((r.name || "User") + " (account)") : (r.groupName || "Group")) + ' — Blue Tick ' + (r.months || 0) + ' months</b>'
+      + '<span>' + esc(r.name || "User") + ' • '
+      + esc([r.username ? "@" + r.username : "", r.email || ""].filter(Boolean).join(" • "))
+      + ' • Rs ' + (r.priceRs || 0) + ' • ' + fmtTime(r.createdAt || r.createdAtMs) + '</span>'
+      + payDetailsHtml(r) + '</div>'
+      + '<button class="smallbtn" onclick="approveBlueTick(\'' + r.id + '\')">Approve</button>'
+      + '<button class="smallbtn red" onclick="rejectBlueTick(\'' + r.id + '\')">Reject</button></div>';
+  });
+  btreqs.filter(function(r){ return r.status !== "pending"; }).slice(0, 10).forEach(function(r){
+    h += decidedHtml(r, (r.targetType === "user" ? ((r.name || "User") + " (account)") : (r.groupName || "Group")) + " — Blue Tick " + (r.months || 0)
+      + " months • Rs " + (r.priceRs || 0)
+      + (r.blueTickUntilMs ? " • Tick until " + fmtTime(r.blueTickUntilMs) : ""));
+  });
+  $("btReqList").innerHTML = h;
+
+  var areqs = sortReqs(DATA.adReqs || []);
+  var apend = areqs.filter(function(r){ return r.status === "pending"; });
+  h = apend.length ? "" : '<div class="empty">No pending ad requests</div>';
+  apend.forEach(function(r){
+    var place = r.placement === "both" ? "Chats + Coins dono"
+      : r.placement === "coin" ? "Coins page" : "Chats page";
+    h += '<div class="row"><div class="avatar">' + avatarHtml(r.photo, r.name) + '</div>'
+      + '<div class="meta"><b>📣 ' + esc(r.adTitle || "User ad") + ' — Rs ' + (r.priceRs || 299) + '</b>'
+      + '<span>' + esc(r.name || "User") + ' • '
+      + esc([r.username ? "@" + r.username : "", r.email || ""].filter(Boolean).join(" • "))
+      + ' • ' + place + ' • ' + (r.adDurationSec || 15) + ' seconds'
+      + ' • ' + fmtTime(r.createdAt || r.createdAtMs) + '</span>'
+      + (r.adText ? '<span>' + esc(r.adText) + '</span>' : '')
+      + (r.adLinkUrl ? '<a href="' + esc(r.adLinkUrl) + '" target="_blank">🔗 ' + esc(r.adLinkUrl) + '</a>' : '')
+      + (r.adVideoUrl ? '<video class="shot" src="' + esc(r.adVideoUrl) + '" controls playsinline preload="metadata"></video>'
+         : r.adImageUrl ? '<img class="shot" src="' + esc(r.adImageUrl) + '" alt="Ad photo">' : '')
+      + payDetailsHtml(r) + '</div>'
+      + '<button class="smallbtn" onclick="approveAdReq(\'' + r.id + '\')">Approve</button>'
+      + '<button class="smallbtn red" onclick="rejectAdReq(\'' + r.id + '\')">Reject</button></div>';
+  });
+  areqs.filter(function(r){ return r.status !== "pending"; }).slice(0, 10).forEach(function(r){
+    h += decidedHtml(r, (r.name || "User") + " — 📣 " + (r.adTitle || "User ad") + " • Rs " + (r.priceRs || 299));
+  });
+  $("adReqList").innerHTML = h;
+}
+function approveAdReq(reqId){
+  var rref = db.collection("friendAdRequests").doc(reqId);
+  rref.get().then(function(snap){
+    var r = snap.exists ? snap.data() : null;
+    if(!r || r.status !== "pending") throw new Error("This request is already decided");
+    var place = r.placement === "both" ? "Chats + Coins dono jagah"
+      : r.placement === "coin" ? "Coins page par" : "Chats page par";
+    if(!confirm("Approve this ad request? User ka ad " + place + " chalny lagega "
+      + "(wahan ka purana ad hat jayega). Make sure you received Rs " + (r.priceRs || 299) + " first."))
+      return null;
+    var sec = parseInt(r.adDurationSec, 10);
+    if(!(sec >= 5)) sec = 15;
+    if(sec > 60) sec = 60;
+    var adData = { enabled: true, title: r.adTitle || "", text: r.adText || "",
+                   imageUrl: r.adImageUrl || "", videoUrl: r.adVideoUrl || "",
+                   linkUrl: r.adLinkUrl || "", durationSec: sec,
+                   source: "userAd", profileUid: r.uid || "", profileName: r.name || "",
+                   updatedAtMs: Date.now(), updatedBy: me.email || "" };
+    var batch = db.batch();
+    if(r.placement === "chat" || r.placement === "both")
+      batch.set(db.collection("friendAdminAd").doc("chat"), adData);
+    if(r.placement === "coin" || r.placement === "both")
+      batch.set(db.collection("friendAdminAd").doc("main"), adData);
+    batch.update(rref, { status: "approved", decidedBy: me.email || "",
+      decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() });
+    return batch.commit();
+  }).then(function(x){
+    if(x === null) return;
+    toast("Approved ✅ User ka ad chal gaya"); loadAll();
+  }).catch(function(e){ toast("Could not approve: " + e.message); });
+}
+function rejectAdReq(reqId){
+  if(!confirm("Reject this ad request? User ka ad nahi chalega.")) return;
+  db.collection("friendAdRequests").doc(reqId).update(
+    { status: "rejected", decidedBy: me.email || "",
+      decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() })
+  .then(function(){ toast("Ad request rejected"); loadAll(); })
+  .catch(function(e){ toast("Could not reject: " + e.message); });
+}
+function approveExtraGroup(reqId, uid){
+  if(!confirm("Approve this request? The user will be allowed to create ONE more group. "
+    + "Make sure you received Rs " + GROUP_EXTRA_PRICE + " first.")) return;
+  var uref = db.collection("friendUsers").doc(uid);
+  uref.get().then(function(s){
+    var cur = (s.exists && typeof s.data().allowedGroups === "number" && s.data().allowedGroups > 0)
+      ? s.data().allowedGroups : 1;
+    var batch = db.batch();
+    batch.set(uref, { allowedGroups: cur + 1 }, { merge: true });
+    batch.update(db.collection("friendGroupRequests").doc(reqId),
+      { status: "approved", decidedBy: me.email || "",
+        decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() });
+    return batch.commit();
+  }).then(function(){ toast("Approved ✅ User can create one more group"); loadAll(); })
+  .catch(function(e){ toast("Could not approve: " + e.message); });
+}
+function approveGroupCreate(reqId){
+  var rref = db.collection("friendGroupRequests").doc(reqId);
+  rref.get().then(function(s){
+    if(!s.exists) throw new Error("Request not found");
+    var r = s.data();
+    if(r.status !== "pending") throw new Error("This request is already decided");
+    if(!confirm('Accept and create group "' + (r.groupName || "Group") + '" for '
+      + (r.name || "this user") + "?")) return null;
+    var info = {}; info[r.uid] = { name: r.name || "Friend", photo: r.photo || "" };
+    var gref = db.collection("friendGroups").doc();
+    var batch = db.batch();
+    batch.set(gref, {
+      name: r.groupName || "Group", description: r.groupDescription || "",
+      photoUrl: r.groupPhotoUrl || "",
+      creatorUid: r.uid, creatorName: r.name || "", admins: [r.uid],
+      onlyAdminsCanSend: false, requireApproval: false, pendingMembers: {},
+      invitedMembers: {}, disappearingHours: 0, restricted: false,
+      permissions: { editInfo: "all", addMembers: "all", shareInvite: "all", editSettings: "admins" },
+      members: [r.uid], memberInfo: info, lastMessage: "", lastSenderName: "", lastSenderUid: "",
+      lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      approvedBy: me.email || "", approvedAtMs: Date.now()
+    });
+    batch.set(db.collection("friendUsers").doc(r.uid),
+      { groupsCreated: firebase.firestore.FieldValue.increment(1) }, { merge: true });
+    batch.update(rref, { status: "approved", groupId: gref.id,
+      decidedBy: me.email || "",
+      decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() });
+    return batch.commit();
+  }).then(function(x){
+    if(x === null) return;
+    toast("Group created ✅ User ko group mil gaya"); loadAll();
+  }).catch(function(e){
+    toast("Could not create group: " + e.message + " — group-request rules publish honay chahiyein");
+  });
+}
+function rejectGroupReq(reqId){
+  if(!confirm("Reject this group request?")) return;
+  db.collection("friendGroupRequests").doc(reqId).update(
+    { status: "rejected", decidedBy: me.email || "",
+      decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() })
+  .then(function(){ toast("Request rejected"); loadAll(); })
+  .catch(function(e){ toast("Could not reject: " + e.message); });
+}
+function approveCoinReq(reqId){
+  var rref = db.collection("friendCoinRequests").doc(reqId);
+  rref.get().then(function(snap){
+    var r = snap.exists ? snap.data() : null;
+    if(!r || r.status !== "pending") throw new Error("This request is already decided");
+    if(!confirm("Approve this coin request? " + (r.packCoins || 0)
+      + " coins will be added to the user. Make sure you received Rs " + (r.priceRs || 0) + " first."))
+      return null;
+    var uref = db.collection("friendUsers").doc(r.uid);
+    return db.runTransaction(function(tx){
+      return Promise.all([tx.get(uref), tx.get(rref)]).then(function(res){
+        var rr = res[1].exists ? res[1].data() : null;
+        if(!rr || rr.status !== "pending") throw new Error("This request is already decided");
+        var u = res[0].exists ? res[0].data() : {};
+        var bal = (typeof u.coins === "number" && u.coins > 0) ? u.coins : 0;
+        tx.set(uref, { coins: bal + (rr.packCoins || 0) }, { merge: true });
+        tx.update(rref, { status: "approved", decidedBy: me.email || "",
+          decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() });
+      });
+    });
+  }).then(function(x){
+    if(x === null) return;
+    toast("Approved ✅ Coins added to the user"); loadAll();
+  }).catch(function(e){ toast("Could not approve: " + e.message); });
+}
+function rejectCoinReq(reqId){
+  if(!confirm("Reject this coin request?")) return;
+  db.collection("friendCoinRequests").doc(reqId).update(
+    { status: "rejected", decidedBy: me.email || "",
+      decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() })
+  .then(function(){ toast("Coin request rejected"); loadAll(); })
+  .catch(function(e){ toast("Could not reject: " + e.message); });
+}
+function approveBlueTick(reqId){
+  var rref = db.collection("friendBlueTickRequests").doc(reqId);
+  rref.get().then(function(snap){
+    var r = snap.exists ? snap.data() : null;
+    if(!r || r.status !== "pending") throw new Error("This request is already decided");
+    if(!confirm('Approve blue tick for "' + (r.targetType === "user" ? ((r.name || "this user") + " (account)") : (r.groupName || "this group")) + '" — '
+      + (r.months || 0) + " months? Make sure you received Rs " + (r.priceRs || 0)
+      + " and checked the payment screenshot first.")) return null;
+    var gref = r.targetType === "user"
+      ? db.collection("friendUsers").doc(r.userId || r.uid)
+      : db.collection("friendGroups").doc(r.groupId);
+    return db.runTransaction(function(tx){
+      return Promise.all([tx.get(gref), tx.get(rref)]).then(function(res){
+        var rr = res[1].exists ? res[1].data() : null;
+        if(!rr || rr.status !== "pending") throw new Error("This request is already decided");
+        if(!res[0].exists) throw new Error(rr.targetType === "user" ? "User not found" : "Group not found");
+        var gd = res[0].data();
+        var until = Math.max(Date.now(), gd.blueTickUntilMs || 0) + (rr.months || 0) * 30 * 86400000;
+        tx.update(gref, { blueTickUntilMs: until, blueTickMonths: rr.months || 0,
+                          blueTickBy: rr.uid || "" });
+        tx.update(rref, { status: "approved", decidedBy: me.email || "",
+          decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now(),
+          blueTickUntilMs: until });
+        return until;
+      });
+    });
+  }).then(function(until){
+    if(until === null || until === undefined) return;
+    toast("Approved ✅ Blue tick until " + fmtTime(until)); loadAll();
+  }).catch(function(e){ toast("Could not approve: " + e.message); });
+}
+function rejectBlueTick(reqId){
+  if(!confirm("Reject this blue tick request?")) return;
+  db.collection("friendBlueTickRequests").doc(reqId).update(
+    { status: "rejected", decidedBy: me.email || "",
+      decidedAt: firebase.firestore.FieldValue.serverTimestamp(), decidedAtMs: Date.now() })
+  .then(function(){ toast("Blue tick request rejected"); loadAll(); })
+  .catch(function(e){ toast("Could not reject: " + e.message); });
+}
+</script>
+<script>
+/* ---------- Groups ---------- */
+function warnCount(g){
+  var n = (g && typeof g.warningsCount === "number") ? g.warningsCount : 0;
+  return Math.max(0, Math.min(3, n));
+}
+function renderGroups(){
+  var q = ($("groupSearch").value || "").toLowerCase();
+  var list = DATA.groups.filter(function(g){
+    return !q || String(g.name || "").toLowerCase().indexOf(q) >= 0;
+  });
+  if(!list.length){ $("groupList").innerHTML = '<div class="empty">No groups</div>'; return; }
+  var h = "";
+  list.forEach(function(g){
+    var n = warnCount(g);
+    h += '<div class="row"><div class="avatar">' + avatarHtml(g.photoUrl, g.name) + '</div>'
+      + '<div class="meta"><b>' + esc(g.name || "Group")
+      + ((g.blueTickUntilMs || 0) > Date.now() ? '<span class="tag">✔ Blue Tick</span>' : '')
+      + (n > 0 ? '<span class="tag red">⚠️ ' + n + '/3</span>' : '') + '</b>'
+      + '<span>' + (g.members || []).length + ' members • Created by: ' + esc(g.creatorName || "")
+      + ' • Warnings: ' + n + ' / 3'
+      + (g.description ? ' • ' + esc(g.description) : '') + '</span></div>'
+      + '<button class="smallbtn grey" onclick="viewGroupMsgs(\'' + g.id + '\')">Messages</button>'
+      + '<button class="smallbtn warn" onclick="warnGroup(\'' + g.id + '\')">⚠️ Warn</button>'
+      + (n > 0 ? '<button class="smallbtn grey" onclick="clearWarnings(\'' + g.id + '\')">Clear</button>' : '')
+      + '<button class="smallbtn red" onclick="deleteGroup(\'' + g.id + '\')">Delete</button></div>';
+  });
+  $("groupList").innerHTML = h;
+}
+function findGroup(gid){ return DATA.groups.filter(function(g){ return g.id === gid; })[0]; }
+function viewGroupMsgs(gid){
+  var g = findGroup(gid);
+  $("groupMsgs").innerHTML = '<label>Messages — ' + esc(g ? g.name : "") + ' (latest 100)</label>'
+    + '<div class="empty">Loading messages…</div>';
+  $("groupMsgs").scrollIntoView({ behavior: "smooth" });
+  db.collection("friendGroups").doc(gid).collection("messages")
+    .orderBy("createdAtMs", "desc").limit(100).get()
+    .catch(function(){
+      return db.collection("friendGroups").doc(gid).collection("messages")
+        .orderBy("createdAt", "desc").limit(100).get();
+    })
+    .then(function(snap){
+      var msgs = snapList(snap).reverse();
+      var h = '<label>Messages — ' + esc(g ? g.name : "") + ' (latest ' + msgs.length + ')</label>';
+      if(!msgs.length) h += '<div class="empty">No messages</div>';
+      msgs.forEach(function(m){
+        h += '<div class="msg"><b>' + esc(m.senderName || "User") + '</b> '
+          + '<span style="opacity:.6;font-size:12.5px">' + fmtTime(m.createdAt || m.createdAtMs) + '</span><br>';
+        if(m.deleted) h += '<i style="opacity:.65">Message deleted</i>';
+        else {
+          if(m.text) h += esc(m.text);
+          if(m.photoUrl) h += '<img src="' + esc(m.photoUrl) + '" alt="Photo">';
+          if(m.videoUrl) h += '<video src="' + esc(m.videoUrl) + '" controls playsinline preload="metadata"></video>';
+          if(m.audioUrl) h += '<audio src="' + esc(m.audioUrl) + '" controls preload="none"></audio>';
+          else if(m.audioData) h += '🎤 Voice message';
+          if(!m.text && !m.photoUrl && !m.videoUrl && !m.audioUrl && !m.audioData) h += '<i style="opacity:.65">Message</i>';
+        }
+        h += '</div>';
+      });
+      $("groupMsgs").innerHTML = h;
+    })
+    .catch(function(e){
+      $("groupMsgs").innerHTML = '<div class="empty">Could not load messages: ' + esc(e.message) + '</div>';
+    });
+}
+function deleteGroupCompletely(gid){
+  var ref = db.collection("friendGroups").doc(gid);
+  function delBatch(){
+    return ref.collection("messages").limit(400).get().then(function(snap){
+      if(snap.empty) return null;
+      var batch = db.batch();
+      snap.forEach(function(d){ batch.delete(d.ref); });
+      return batch.commit().then(delBatch);
+    });
+  }
+  return delBatch().then(function(){ return ref.delete(); });
+}
+function deleteGroup(gid){
+  var g = findGroup(gid);
+  if(!confirm('Delete group "' + (g ? g.name : "") + '" permanently? All messages will also be deleted.')) return;
+  deleteGroupCompletely(gid)
+    .then(function(){ toast("Group deleted ✅"); loadAll(); })
+    .catch(function(e){ toast("Could not delete: " + e.message); });
+}
+function warnGroup(gid){
+  var g = findGroup(gid);
+  var name = g ? (g.name || "this group") : "this group";
+  var reason = prompt('⚠️ Send warning to "' + name + '"\nWarning reason (everyone in the group will see it):',
+    "Please follow the group rules");
+  if(reason === null) return;
+  reason = reason.trim() || "Please follow the group rules";
+  var ref = db.collection("friendGroups").doc(gid);
+  ref.get().then(function(snap){
+    if(!snap.exists){ toast("Group not found"); return null; }
+    var data = snap.data();
+    var n = warnCount(data) + 1;
+    if(n > 3){
+      if(!confirm('⚠️ "' + name + '" already has 3 / 3 warnings.\nDelete this group now with all its messages? This cannot be undone.'))
+        return null;
+      return deleteGroupCompletely(gid).then(function(){
+        toast("Group deleted after 3 warnings 🗑️"); loadAll();
+      });
+    }
+    var ok = n < 3
+      ? confirm('Send warning ' + n + ' of 3 to "' + name + '"?\n\nReason: ' + reason
+          + '\n\nEveryone in the group will see this warning. After 3 warnings the group will be deleted.')
+      : confirm('⚠️ This is warning 3 of 3 for "' + name + '".\n\nReason: ' + reason
+          + '\n\nAfter this warning the group will be DELETED permanently with all its messages. '
+          + 'This cannot be undone.\n\nSend warning 3 and delete the group?');
+    if(!ok) return null;
+    var atMs = Date.now();
+    return ref.update({
+      warningsCount: n,
+      warnings: firebase.firestore.FieldValue.arrayUnion(
+        { n: n, reason: reason, by: me.email || "", byName: me.displayName || "Admin", atMs: atMs }),
+      lastWarningReason: reason, lastWarningAtMs: atMs, lastWarningBy: me.email || ""
+    }).then(function(){
+      if(n < 3){ toast("⚠️ Warning " + n + " / 3 sent to " + name); loadAll(); return null; }
+      toast("⚠️ Warning 3 / 3 — deleting the group…");
+      return deleteGroupCompletely(gid).then(function(){
+        toast("Group deleted after 3 warnings 🗑️"); loadAll();
+      });
+    });
+  }).catch(function(e){
+    toast(e && e.code === "permission-denied"
+      ? "Could not send warning — Firebase rules publish nahi hain"
+      : "Could not send warning: " + (e && e.message ? e.message : e));
+  });
+}
+function clearWarnings(gid){
+  var g = findGroup(gid);
+  var name = g ? (g.name || "this group") : "this group";
+  if(!confirm('Clear all warnings of "' + name + '"? The warning count will go back to 0 / 3.')) return;
+  db.collection("friendGroups").doc(gid).update(
+    { warningsCount: 0, warnings: [], lastWarningReason: "", lastWarningAtMs: 0, lastWarningBy: "" })
+  .then(function(){ toast("Warnings cleared ✅"); loadAll(); })
+  .catch(function(e){
+    toast(e && e.code === "permission-denied"
+      ? "Could not clear warnings — Firebase rules publish nahi hain"
+      : "Could not clear warnings: " + (e && e.message ? e.message : e));
+  });
+}
+
+/* ---------- Invite Complete (15 friends) -> Watch Ad ---------- */
+function inviteEffective(u){
+  return u._inviteEffective != null ? u._inviteEffective : (u.inviteCount || 0);
+}
+function renderInviteComplete(){
+  var done = DATA.users.filter(function(u){ return inviteEffective(u) >= 15; })
+    .sort(function(a,b){ return inviteEffective(b) - inviteEffective(a); });
+  var badge = $("inviteCompleteCount");
+  if(badge) badge.textContent = done.length ? "(" + done.length + ")" : "";
+  if(!done.length){
+    $("inviteCompleteList").innerHTML = '<div class="empty">Abhi kisi user ne 15 friend invite complete nahi kiye.<br>'
+      + 'Jo user 15 complete karega, us ki profile yahan automatic aa jayegi 🏆</div>';
+    return;
+  }
+  var h = "";
+  done.forEach(function(u){
+    var isCurrent = DATA.currentAd && DATA.currentAd.source === "inviteComplete"
+      && DATA.currentAd.profileUid === u.id && DATA.currentAd.enabled === true;
+    var prefill = isCurrent ? (DATA.currentAd.linkUrl || "")
+      : ((u.link && u.link.indexOf("https://") === 0) ? u.link
+        : ((u.website && u.website.indexOf("https://") === 0) ? u.website : ""));
+    h += '<div class="row"><div class="avatar">' + avatarHtml(u.photo, u.name) + '</div>'
+      + '<div class="meta"><b>' + esc(u.name || "User") + (u.pro ? ' 🚀 PRO' : '')
+      + (isCurrent ? '<span class="tag">🎬 Watch Ad par lagi hai</span>' : '') + '</b>'
+      + '<span>' + esc([u.username ? "@" + u.username : "", u.contactEmail || u.email || ""]
+          .filter(Boolean).join(" • ")) + '</span>'
+      + '<span>🏆 ' + inviteEffective(u) + ' / 15 invites complete'
+      + (u._inviteCompleteMs ? ' • ' + fmtTime(u._inviteCompleteMs) : '')
+      + ' • 🪙 ' + (u.coins || 0) + ' coins</span>'
+      + '<label style="margin:8px 0 4px">Watch Ad link (optional — tap par khulega)</label>'
+      + '<input type="text" id="inviteAdLink-' + u.id + '" maxlength="1000" '
+      + 'placeholder="https://… (WhatsApp channel / profile link)" value="' + esc(prefill) + '">'
+      + '</div>'
+      + '<button class="smallbtn" style="background:#7c4dff" onclick="putInviteProfileInAd(\'' + u.id + '\')">🎬 Put profile in Watch Ad</button>'
+      + '<button class="smallbtn grey" onclick="viewUser(\'' + u.id + '\');document.getElementById(\'users\').scrollIntoView({behavior:\'smooth\'})">Profile</button>'
+      + (u.pro
+        ? '<button class="smallbtn red" onclick="setUserPro(\'' + u.id + '\',false)">Remove Pro</button>'
+        : '<button class="smallbtn" style="background:#7c4dff" onclick="setUserPro(\'' + u.id + '\',true)">🚀 Give Pro</button>')
+      + '</div>';
+  });
+  $("inviteCompleteList").innerHTML = h;
+}
+function putInviteProfileInAd(uid){
+  var u = DATA.userMap[uid] || {};
+  var name = u.name || "Friend Live User";
+  var linkEl = $("inviteAdLink-" + uid);
+  var linkUrl = linkEl ? (linkEl.value || "").trim() : "";
+  if(linkUrl && linkUrl.indexOf("https://") !== 0){
+    toast("Link must start with https://"); return;
+  }
+  if(!confirm('Put "' + name + '" profile in Watch Ad?\n\n'
+    + 'User Coins page par Watch ad dabaye to yehi profile chalegi'
+    + (linkUrl ? ' aur Open link par ye link khulega: ' + linkUrl : ' (koi link nahi)')
+    + '.\nPurana Watch Ad is se badal jayega.')) return;
+  var sec = parseInt($("admAdSeconds").value, 10);
+  if(!(sec >= 5)) sec = 15;
+  if(sec > 60) sec = 60;
+  var photo = (u.photo && u.photo.indexOf("https://") === 0) ? u.photo : "";
+  var data = {
+    enabled: true,
+    title: ("🚀 " + name + " — Friend Live Pro").slice(0, 80),
+    text: ((u.username ? "@" + u.username + " • " : "")
+      + "15 friends invite complete! 🏆 Friend Live Pro profile boost.").slice(0, 240),
+    imageUrl: photo, videoUrl: "", linkUrl: linkUrl,
+    durationSec: sec, source: "inviteComplete",
+    profileUid: uid, profileName: name,
+    updatedAtMs: Date.now(), updatedBy: me.email || ""
+  };
+  db.collection("friendAdminAd").doc("main").set(data).then(function(){
+    toast("🎬 " + name + " ki profile Watch Ad par lag gayi ✅");
+    fillAdForm(data);
+    renderInviteComplete();
+    document.getElementById("coinAd").scrollIntoView({ behavior: "smooth" });
+  }).catch(function(e){
+    toast("Could not put profile in Watch Ad: " + e.message
+      + " — permission error ho to friendAdminAd rules publish karo.");
+  });
+}
+
+/* ---------- Users ---------- */
+function renderUsers(){
+  var q = ($("userSearch").value || "").toLowerCase();
+  var list = DATA.users.filter(function(u){
+    if(!q) return true;
+    return [u.name, u.username, u.email, u.contactEmail, u.phone].join(" ").toLowerCase().indexOf(q) >= 0;
+  });
+  if(!list.length){ $("userList").innerHTML = '<div class="empty">No users</div>'; return; }
+  var h = "";
+  list.forEach(function(u){
+    h += '<div class="row"><div class="avatar">' + avatarHtml(u.photo, u.name) + '</div>'
+      + '<div class="meta"><b>' + esc(u.name || "User") + '</b>'
+      + '<span>' + esc([u.username ? "@" + u.username : "", u.contactEmail || u.email || "", u.phone || ""]
+          .filter(Boolean).join(" • ")) + '</span>'
+      + (u._profileSaved
+        ? '<span>Groups created: ' + (u.groupsCreated || 0) + ' / Allowed: '
+          + ((typeof u.allowedGroups === "number" && u.allowedGroups > 0) ? u.allowedGroups : 1)
+          + ' • 🪙 ' + (u.coins || 0) + ' coins'
+          + ' • 👥 ' + (u._inviteEffective != null ? u._inviteEffective : (u.inviteCount || 0)) + ' / 15 invites'
+          + (u.pro ? ' • 🚀 PRO' + (u.proSource ? ' (' + esc(u.proSource) + ')' : '') : '') + '</span>'
+        : '<span>⚠️ Profile not saved yet — this user should open the latest app once</span>')
+      + '</div>'
+      + '<button class="smallbtn grey" onclick="viewUser(\'' + u.id + '\')">Profile</button>'
+      + (u.pro
+        ? '<button class="smallbtn red" onclick="setUserPro(\'' + u.id + '\',false)">Remove Pro</button>'
+        : '<button class="smallbtn" style="background:#7c4dff" onclick="setUserPro(\'' + u.id + '\',true)">🚀 Give Pro</button>')
+      + '</div>';
+  });
+  $("userList").innerHTML = h;
+}
+function viewUser(uid){
+  $("userDetail").innerHTML = '<div class="empty">Loading profile…</div>';
+  db.collection("friendUsers").doc(uid).get({source:"server"})
+    .catch(function(){ return db.collection("friendUsers").doc(uid).get(); })
+    .then(function(snap){
+      var u = snap.exists ? snap.data() : {};
+      var known = DATA.userMap[uid] || {};
+      if(!u.name) u.name = known.name || "User";
+      if(!u.photo) u.photo = known.photo || "";
+      var name = u.name || "User";
+      var h = '<label>User profile</label>'
+        + '<div style="text-align:center;padding:6px 0 4px">'
+        + '<div class="avatar" style="width:110px;height:110px;font-size:44px;margin:0 auto">'
+        + avatarHtml(u.photo, name) + '</div>'
+        + '<h2 style="margin:12px 0 2px">' + esc(name) + '</h2>'
+        + (u.username ? '<div style="opacity:.75">@' + esc(u.username) + '</div>' : '')
+        + (u.about ? '<p style="font-size:15px;line-height:1.55;opacity:.9;margin:14px 0 0">' + esc(u.about) + '</p>' : '')
+        + '</div>';
+      function info(icon, val, lab){
+        if(!val) return "";
+        return '<div class="row"><div style="font-size:22px;flex:none">' + icon + '</div>'
+          + '<div class="meta"><b>' + esc(val) + '</b><span>' + esc(lab) + '</span></div></div>';
+      }
+      if(!snap.exists) h += info("⚠️", "Profile not saved yet",
+        "This user should open the latest app once, then the full profile will appear here.");
+      h += info("✉️", u.email, "Login email");
+      if(u.contactEmail && u.contactEmail !== u.email) h += info("✉️", u.contactEmail, "Contact email");
+      h += info("📞", u.phone, "Phone number");
+      h += info("👥", "Groups created: " + (u.groupsCreated || 0) + " / Allowed: "
+        + ((typeof u.allowedGroups === "number" && u.allowedGroups > 0) ? u.allowedGroups : 1),
+        "1 free group, extra group Rs " + GROUP_EXTRA_PRICE);
+      h += info("👥", (u.inviteCount || 0) + " / 15 invites"
+        + (u.inviteCode ? " • Code: " + u.inviteCode : ""),
+        u.pro ? "🚀 Friend Live Pro on hai — profile boost (Followers list mein sab se upar)"
+              : "15 invites par Friend Live Pro milta hai (profile boost)");
+      h += info("🪙", (u.coins || 0) + " coins",
+        "Coin balance • Ads today: " + (u.coinDay === coinTodayKey() ? (u.coinAdsToday || 0) : 0) + " / 5");
+      var his = DATA.groups.filter(function(g){ return (g.members || []).indexOf(uid) >= 0; });
+      h += '<label>His Groups (' + his.length + ')</label>';
+      if(!his.length) h += '<div class="empty">No groups</div>';
+      his.forEach(function(g){
+        var role = g.creatorUid === uid ? "Creator"
+          : ((g.admins || []).indexOf(uid) >= 0 ? "Admin" : "Member");
+        h += '<div class="row"><div class="avatar">' + avatarHtml(g.photoUrl, g.name) + '</div>'
+          + '<div class="meta"><b>' + esc(g.name || "Group") + '</b>'
+          + '<span>' + (g.members || []).length + ' members • ' + role + '</span></div>'
+          + '<button class="smallbtn grey" onclick="viewGroupMsgs(\'' + g.id + '\');'
+          + 'document.getElementById(\'groups\').scrollIntoView({behavior:\'smooth\'})">Messages</button></div>';
+      });
+      $("userDetail").innerHTML = h;
+      $("userDetail").scrollIntoView({ behavior: "smooth" });
+    })
+    .catch(function(e){
+      $("userDetail").innerHTML = '<div class="empty">Could not load profile: ' + esc(e.message) + '</div>';
+    });
+}
+
+/* ---------- Friend Live Pro (Admin boost) ---------- */
+function setUserPro(uid, give){
+  var u = DATA.userMap[uid] || {};
+  if(!confirm(give
+    ? 'Give Friend Live Pro to "' + (u.name || "this user") + '"?\n\nProfile boost on ho jayegi: Followers list mein sab se upar + PRO badge.'
+    : 'Remove Friend Live Pro from "' + (u.name || "this user") + '"? Profile boost band ho jayegi.')) return;
+  db.collection("friendUsers").doc(uid).update(give
+    ? { pro: true, proSinceMs: Date.now(), proSource: "admin" }
+    : { pro: false, proSinceMs: 0, proSource: "" })
+  .then(function(){
+    toast(give ? "🚀 Pro de diya gaya ✅" : "Pro hata diya gaya ✅");
+    loadAll();
+  })
+  .catch(function(e){
+    toast("Could not change Pro: " + e.message
+      + " — permission error ho to invite/Pro rules publish karo.");
+  });
+}
+
+/* ---------- Posts / Reports / Feedback ---------- */
+function renderPosts(){
+  var now = Date.now();
+  var live = DATA.posts.filter(function(p){ return !p.expiresAtMs || p.expiresAtMs > now; });
+  if(!live.length){ $("postList").innerHTML = '<div class="empty">No live posts</div>'; return; }
+  var h = "";
+  live.forEach(function(p){
+    h += '<div class="row"><div class="avatar">' + avatarHtml(p.photo, p.name) + '</div>'
+      + '<div class="meta"><b>' + esc(p.name || "User")
+      + (p.username ? ' <span style="opacity:.7">@' + esc(p.username) + '</span>' : '') + '</b>'
+      + '<span>' + fmtTime(p.createdAt || p.createdAtMs)
+      + (p.expiresAtMs ? ' • ends ' + fmtTime(p.expiresAtMs) : '') + '</span>'
+      + (p.text ? '<span style="opacity:.95">' + esc(p.text) + '</span>' : '')
+      + (p.photoUrl ? '<img class="shot" src="' + esc(p.photoUrl) + '" alt="Post photo">' : '')
+      + '</div>'
+      + '<button class="smallbtn red" onclick="deletePost(\'' + p.id + '\')">Delete post</button></div>';
+  });
+  $("postList").innerHTML = h;
+}
+function deletePost(postId){
+  if(!confirm("Delete this post permanently?")) return;
+  db.collection("friendPosts").doc(postId).delete()
+    .then(function(){ toast("Post deleted ✅"); loadAll(); })
+    .catch(function(e){ toast("Could not delete post: " + e.message); });
+}
+function renderReports(){
+  if(!DATA.reports.length){ $("reportList").innerHTML = '<div class="empty">No reports</div>'; return; }
+  var h = "";
+  DATA.reports.forEach(function(r){
+    h += '<div class="row"><div style="font-size:24px;flex:none">🚩</div>'
+      + '<div class="meta"><b>' + esc(r.type === "group" ? ("Group: " + (r.groupName || r.reportedName || ""))
+          : (r.reportedName || "User")) + '</b>'
+      + '<span>Reason: ' + esc(r.reason || "") + '</span>'
+      + '<span>Reported by ' + esc(r.reporterName || "User") + ' • '
+      + fmtTime(r.createdAt || r.createdAtMs) + '</span></div>'
+      + (r.groupId ? '<button class="smallbtn grey" onclick="viewGroupMsgs(\'' + r.groupId + '\');'
+          + 'document.getElementById(\'groups\').scrollIntoView({behavior:\'smooth\'})">Messages</button>' : '')
+      + '<button class="smallbtn red" onclick="deleteReport(\'' + r.id + '\')">Delete</button></div>';
+  });
+  $("reportList").innerHTML = h;
+}
+function deleteReport(id){
+  if(!confirm("Delete this report?")) return;
+  db.collection("friendReports").doc(id).delete()
+    .then(function(){ toast("Report deleted ✅"); loadAll(); })
+    .catch(function(e){ toast("Could not delete report: " + e.message); });
+}
+function renderFeedback(){
+  if(!DATA.feedback.length){ $("feedbackList").innerHTML = '<div class="empty">No feedback yet</div>'; return; }
+  var h = "";
+  DATA.feedback.forEach(function(f){
+    h += '<div class="row"><div class="meta"><b style="font-size:14.5px">' + esc(f.text || "") + '</b>'
+      + '<span>' + esc(f.name || "") + ' • ' + esc(f.email || "") + ' • ' + fmtTime(f.createdAt) + '</span></div></div>';
+  });
+  $("feedbackList").innerHTML = h;
+}
+</script>
+</body>
+</html>
