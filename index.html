@@ -7,9 +7,12 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b141a;color:#e9edef}
-header{position:sticky;top:0;z-index:10;background:#1f2c34;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #2a3942}
-header h1{font-size:20px;margin:0;flex:1;min-width:160px}
-header h1 .live{color:#25d366}
+header{position:sticky;top:0;z-index:10;background:#1f2c34;padding:9px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #2a3942}
+.brandBox{flex:1;min-width:0}
+header h1{font-size:16px;margin:0;line-height:1.15}
+header h1 .go{color:#25d366}
+#whoami{display:block;font-size:11.5px;opacity:.72;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .smallbtn{padding:6px 10px;font-size:12.5px}
 main{max-width:860px;margin:0 auto;padding:14px 14px 60px}
 .card{background:#111b21;border:1px solid #26323a;border-radius:16px;padding:16px;margin:14px 0}
 .card h2{margin:0 0 6px;font-size:19px}
@@ -27,12 +30,26 @@ textarea{resize:vertical}
 .smallbtn.red{background:#c62828}
 .smallbtn.grey{background:#2a3942;color:#e9edef}
 .smallbtn.warn{background:#e53935}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
-nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a3942;border-radius:18px;padding:8px 13px;font-size:14px;font-weight:600}
-.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.statBox{background:#1c2429;border:1px solid #26323a;border-radius:14px;padding:14px;text-align:center}
-.statBox b{display:block;font-size:26px}
-.statBox span{font-size:13px;opacity:.75}
+nav{display:none}
+.optionGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.optionBtn{position:relative;border:1px solid #2a3942;background:#1c2429;color:#e9edef;border-radius:16px;padding:16px 6px 13px;min-height:104px;cursor:pointer;text-align:center;font-family:inherit}
+.optionBtn:active{transform:scale(.98)}
+.optionBtn .ico{display:block;font-size:27px;line-height:1.15;margin-bottom:7px}
+.optionBtn .name{display:block;font-size:14.5px;font-weight:800;line-height:1.2}
+.optionBtn .sub{display:block;font-size:11.5px;opacity:.68;margin-top:4px;line-height:1.25}
+.redBadge{position:absolute;top:7px;right:7px;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:#e53935;color:#fff;font-size:12.5px;font-weight:900;line-height:23px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.redBadge:empty{display:none}
+@media(max-width:430px){.optionGrid{gap:8px}.optionBtn{min-height:96px;padding:13px 3px 11px}.optionBtn .name{font-size:13px}.optionBtn .ico{font-size:24px}}
+.allUsersLauncher,.sectionLauncher{padding:12px}
+.allUsersBtn,.sectionToggleBtn{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin:0}
+.allUsersBtn .toggleText,.sectionToggleBtn .toggleText{font-size:13px;opacity:.82;flex:none}
+.sectionHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sectionHead h2{margin:0}
+.statGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.statBox{position:relative;background:#1c2429;border:1px solid #26323a;border-radius:14px;padding:12px 3px;text-align:center;color:#e9edef;cursor:pointer;font-family:inherit;min-width:0}
+.statBox b{display:block;font-size:23px;line-height:1.1}
+.statBox span{display:block;font-size:11.5px;opacity:.75;line-height:1.25;margin-top:3px}
+@media(max-width:430px){.statBox b{font-size:19px}.statBox span{font-size:10.5px}}
 .row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(128,128,128,.18);flex-wrap:wrap}
 .row:last-child{border-bottom:0}
 .avatar{width:46px;height:46px;border-radius:50%;background:#2a3942;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden}
@@ -54,6 +71,14 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
 #loginCard{text-align:center;padding:34px 18px}
 #loginCard .lock{font-size:52px}
 .hidden{display:none!important}
+.clickable{cursor:pointer}
+.postRow{-webkit-touch-callout:none;user-select:none}
+.postRow .meta,.postRow .avatar{cursor:pointer}
+.modalBack{position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.modalBox{background:#1f2c34;border:1px solid #374045;border-radius:20px;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.modalBox h2{margin:0 0 6px;font-size:20px}
+.modalActions{display:grid;gap:10px;margin-top:14px}
+.modalActions .btn{margin:0}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -61,8 +86,10 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
 </head>
 <body>
 <header>
-  <h1>🛡️ Friend <span class="live">Live</span> Admin</h1>
-  <span id="whoami" style="font-size:13px;opacity:.8"></span>
+  <div class="brandBox">
+    <h1>Friend <span class="go">Go</span></h1>
+    <span id="whoami"></span>
+  </div>
   <button class="smallbtn grey hidden" id="refreshBtn" onclick="loadAll()">↻ Refresh</button>
   <button class="smallbtn grey hidden" id="signOutBtn" onclick="signOutAdmin()">Sign out</button>
 </header>
@@ -77,20 +104,29 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
   </div>
 
   <div id="panel" class="hidden">
-    <nav>
-      <a href="#payAccounts">💳 Payment Accounts</a><a href="#coinAd">🎬 Coin Ad</a><a href="#chatAd">💬 Chat Ad</a><a href="#inviteComplete">🏆 Invite Complete <span id="inviteCompleteCount"></span></a><a href="#appUpdate">🔄 App Update</a>
-      <a href="#userPayment">💳 User Payment <span id="userPaymentCount"></span></a><a href="#requests">📩 Requests</a><a href="#groups">👥 Groups</a>
-      <a href="#users">👤 Users</a><a href="#posts">📝 Posts</a>
-      <a href="#reports">🚩 Reports</a><a href="#feedback">💬 Feedback</a>
-    </nav>
-
-    <div class="card">
+    <div class="card" style="padding:12px">
       <div class="statGrid">
-        <div class="statBox"><b id="statUsers">…</b><span>Total Users</span></div>
-        <div class="statBox"><b id="statGroups">…</b><span>Total Groups</span></div>
-        <div class="statBox"><b id="statMsgs">…</b><span>Total Messages</span></div>
+        <button class="statBox" type="button" onclick="showAllUsers()"><b id="statUsers">…</b><span>Total Users</span></button>
+        <button class="statBox" type="button" onclick="goSection('groups')"><b id="statMsgs">…</b><span>Total Messages</span></button>
+        <button class="statBox" type="button" onclick="goSection('groups')"><b id="statGroups">…</b><span>Total Groups</span></button>
+        <button class="statBox" type="button" onclick="showAllProfilePosts()"><b id="statPosts">…</b><span>Total Posts</span></button>
       </div>
-      <p class="help" id="loadNote" style="margin-top:10px">Loading data…</p>
+      <p class="help" id="loadNote" style="margin:9px 2px 0">Loading data…</p>
+    </div>
+
+    <div class="optionGrid" id="optionGrid">
+      <button class="optionBtn" type="button" onclick="goSection('payAccounts')"><span class="ico">💳</span><span class="name">Payment Accounts</span><span class="sub">JazzCash / Easypaisa</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('coinAd')"><span class="ico">🎬</span><span class="name">Coin Ad</span><span class="sub">Coins ad setting</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('chatAd')"><span class="ico">💬</span><span class="name">Chat Ad</span><span class="sub">Chats ad setting</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('inviteComplete')"><span class="redBadge" id="inviteCompleteBadge"></span><span class="ico">🏆</span><span class="name">Invite Complete</span><span class="sub">15 invites</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('appUpdate')"><span class="ico">🔄</span><span class="name">App Update</span><span class="sub">Version / broadcast</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('userPayment')"><span class="redBadge" id="userPaymentBadge"></span><span class="ico">💳</span><span class="name">User Payment</span><span class="sub">Payment details</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('requests')"><span class="redBadge" id="requestsBadge"></span><span class="ico">📩</span><span class="name">Requests</span><span class="sub">Pending requests</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('groups')"><span class="redBadge" id="groupsBadge"></span><span class="ico">👥</span><span class="name">Groups</span><span class="sub">All groups</span></button>
+      <button class="optionBtn" type="button" onclick="showAllUsers()"><span class="redBadge" id="allUsersBadge"></span><span class="ico">👤</span><span class="name">All Users</span><span class="sub">Users list</span></button>
+      <button class="optionBtn" type="button" onclick="showAllProfilePosts()"><span class="redBadge" id="allPostsBadge"></span><span class="ico">📝</span><span class="name">All Profile Posts</span><span class="sub">Users posts</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('reports')"><span class="redBadge" id="reportsBadge"></span><span class="ico">🚩</span><span class="name">Reports</span><span class="sub">User reports</span></button>
+      <button class="optionBtn" type="button" onclick="goSection('feedback')"><span class="redBadge" id="feedbackBadge"></span><span class="ico">💬</span><span class="name">Feedback</span><span class="sub">Users feedback</span></button>
     </div>
 
     <div class="card" id="payAccounts">
@@ -256,15 +292,40 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
       <div id="groupMsgs"></div>
     </div>
 
-    <div class="card" id="users">
-      <h2>👤 All Users</h2>
+    <div class="card allUsersLauncher" id="allUsersLauncher">
+      <button class="btn grey allUsersBtn" id="allUsersToggleBtn" type="button"
+        onclick="toggleAllUsers()" aria-expanded="false" aria-controls="users">
+        <span>👤 All Users <span id="allUsersCount"></span></span>
+        <span class="toggleText" id="allUsersToggleText">Show</span>
+      </button>
+      <p class="help" style="margin:9px 2px 0">Users list band hai. Button dabao, phir saare users show honge.</p>
+    </div>
+
+    <div class="card hidden" id="users">
+      <div class="sectionHead">
+        <h2>👤 All Users</h2>
+        <button class="smallbtn grey" type="button" onclick="hideAllUsers()">Hide</button>
+      </div>
       <input type="text" class="search" id="userSearch" placeholder="🔍 Search user…" oninput="renderUsers()">
       <div id="userList"><div class="empty">Loading…</div></div>
       <div id="userDetail"></div>
     </div>
 
-    <div class="card" id="posts">
-      <h2>📝 Profile Posts (live, 24 hours)</h2>
+    <div class="card sectionLauncher" id="allProfilePostsLauncher">
+      <button class="btn grey sectionToggleBtn" id="allProfilePostsToggleBtn" type="button"
+        onclick="toggleAllProfilePosts()" aria-expanded="false" aria-controls="posts">
+        <span>📝 All Profile Posts <span id="allProfilePostsCount"></span></span>
+        <span class="toggleText" id="allProfilePostsToggleText">Show</span>
+      </button>
+      <p class="help" style="margin:9px 2px 0">Profile posts band hain. Button dabao, phir saari posts show hongi.</p>
+    </div>
+
+    <div class="card hidden" id="posts">
+      <div class="sectionHead">
+        <h2>📝 Profile Posts (live, 24 hours)</h2>
+        <button class="smallbtn grey" type="button" onclick="hideAllProfilePosts()">Hide</button>
+      </div>
+      <p class="help">Post par <b>long press</b> karo to <b>⚠️ Warning</b> option aayega. User ke naam/photo par tap karne se us ki profile khulegi.</p>
       <div id="postList"><div class="empty">Loading…</div></div>
     </div>
 
@@ -279,6 +340,37 @@ nav a{color:#e9edef;text-decoration:none;background:#1f2c34;border:1px solid #2a
     </div>
   </div>
 </main>
+<div id="postActionModal" class="modalBack hidden" onclick="if(event.target===this)closePostActions()">
+  <div class="modalBox" role="dialog" aria-modal="true" aria-labelledby="postActionTitle">
+    <h2 id="postActionTitle">Post options</h2>
+    <p class="help" id="postActionSub"></p>
+    <div class="modalActions">
+      <button class="btn grey" type="button" onclick="openWarningTargetProfile()">👤 User profile kholo</button>
+      <button class="btn red" type="button" onclick="openWarningForm()">⚠️ Warning bhejo</button>
+      <button class="btn grey" type="button" onclick="closePostActions()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div id="warningModal" class="modalBack hidden" onclick="if(event.target===this)closeWarningForm()">
+  <div class="modalBox" role="dialog" aria-modal="true" aria-labelledby="warningTitle">
+    <h2 id="warningTitle">⚠️ Warning bhejo</h2>
+    <p class="help" id="warningSub"></p>
+    <label>Warning reason</label>
+    <select id="warningReasonSelect" onchange="warningReasonChanged()">
+      <option value="Aap ki post Friend Go rules ke khilaf hai. Dobara aisi post na lagayein.">Rules ke khilaf post</option>
+      <option value="Spam / ghalat maloomat wali post na lagayein.">Spam / ghalat maloomat</option>
+      <option value="Bad-zabani ya kisi ko tang karne wali post na lagayein.">Bad-zabani / harassment</option>
+      <option value="Scam ya fraud wali post bilkul mana hai.">Scam / fraud</option>
+      <option value="">Apna reason likho…</option>
+    </select>
+    <label>Warning message</label>
+    <textarea id="warningReason" rows="4" maxlength="500"></textarea>
+    <div class="modalActions">
+      <button class="btn red" id="sendWarningBtn" type="button" onclick="sendUserWarning()">⚠️ Warning bhejo</button>
+      <button class="btn grey" type="button" onclick="closeWarningForm()">Cancel</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <script>
 var FIREBASE_CONFIG = {
@@ -319,6 +411,23 @@ function avatarHtml(photo, name){
 }
 function coinTodayKey(){ var d = new Date();
   return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+function goSection(id){ var el=$(id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); }
+function setBadge(id,n){ var el=$(id); if(el) el.textContent = n > 0 ? (n > 99 ? "99+" : String(n)) : ""; }
+function pendingCount(list){ return (list||[]).filter(function(x){ return !x.status || x.status === "pending"; }).length; }
+function updateOptionBadges(){
+  var req = pendingCount(DATA.groupReqs)+pendingCount(DATA.coinReqs)+pendingCount(DATA.btReqs)+pendingCount(DATA.adReqs);
+  var pay = pendingCount([].concat(DATA.coinReqs||[],DATA.btReqs||[],DATA.adReqs||[]).filter(function(x){ return x.paidWith || x.screenshotUrl || x.transactionId; }));
+  var invite = (DATA.users||[]).filter(function(u){ return (u._inviteEffective||0) >= 15; }).length;
+  setBadge("requestsBadge",req);
+  setBadge("userPaymentBadge",pay);
+  setBadge("inviteCompleteBadge",invite);
+  setBadge("groupsBadge",(DATA.groups||[]).length);
+  setBadge("allUsersBadge",(DATA.users||[]).length);
+  setBadge("allPostsBadge",(DATA.posts||[]).length);
+  setBadge("reportsBadge",(DATA.reports||[]).filter(function(x){ return !x.status || x.status === "open" || x.status === "pending"; }).length);
+  setBadge("feedbackBadge",(DATA.feedback||[]).length);
+  var sp=$("statPosts"); if(sp && !DATA._postsTotal) sp.textContent=(DATA.posts||[]).length;
+}
 
 /* ---------- Sign in ---------- */
 function signInAdmin(){
@@ -442,7 +551,8 @@ function loadAll(){
       recs.sort(function(a,b){ return (a.createdAtMs || tsMs(a.createdAt) || 0) - (b.createdAtMs || tsMs(b.createdAt) || 0); });
       u._inviteCompleteMs = recs.length >= 15 ? (recs[14].createdAtMs || tsMs(recs[14].createdAt) || 0) : 0;
     });
-    renderRequests(); renderUserPayments(); renderGroups(); renderUsers(); renderInviteComplete(); renderPosts(); renderReports(); renderFeedback();
+    renderRequests(); renderUserPayments(); renderGroups(); renderUsers(); renderInviteComplete(); renderPosts(); renderReports(); renderFeedback(); updateOptionBadges();
+    if(db.collection("friendPosts").count){ db.collection("friendPosts").count().get().then(function(c){ DATA._postsTotal=c.data().count; $("statPosts").textContent=DATA._postsTotal; setBadge("allPostsBadge",DATA._postsTotal); }).catch(function(){}); }
     $("loadNote").textContent = "Data loaded ✅ " + fmtTime(Date.now());
     var msgTotal = 0, pending = [];
     DATA.groups.forEach(function(g){
@@ -1313,7 +1423,24 @@ function putInviteProfileInAd(uid){
 }
 
 /* ---------- Users ---------- */
+var allUsersOpen = false;
+function setAllUsersOpen(open, scroll){
+  allUsersOpen = !!open;
+  $("users").classList.toggle("hidden", !allUsersOpen);
+  $("allUsersToggleBtn").setAttribute("aria-expanded", allUsersOpen ? "true" : "false");
+  $("allUsersToggleText").textContent = allUsersOpen ? "Hide" : "Show";
+  if(allUsersOpen) renderUsers();
+  if(scroll){
+    (allUsersOpen ? $("users") : $("allUsersLauncher"))
+      .scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function toggleAllUsers(){ setAllUsersOpen(!allUsersOpen, true); }
+function showAllUsers(){ setAllUsersOpen(true, true); }
+function hideAllUsers(){ setAllUsersOpen(false, true); }
 function renderUsers(){
+  $("allUsersCount").textContent = DATA.users.length ? "(" + DATA.users.length + ")" : "";
+  if(!allUsersOpen) return;
   var q = ($("userSearch").value || "").toLowerCase();
   var list = DATA.users.filter(function(u){
     if(!q) return true;
@@ -1322,8 +1449,8 @@ function renderUsers(){
   if(!list.length){ $("userList").innerHTML = '<div class="empty">No users</div>'; return; }
   var h = "";
   list.forEach(function(u){
-    h += '<div class="row"><div class="avatar">' + avatarHtml(u.photo, u.name) + '</div>'
-      + '<div class="meta"><b>' + esc(u.name || "User") + '</b>'
+    h += '<div class="row"><div class="avatar clickable" title="Profile kholo" onclick="viewUser(\'' + u.id + '\')">' + avatarHtml(u.photo, u.name) + '</div>'
+      + '<div class="meta clickable" title="Profile kholo" onclick="viewUser(\'' + u.id + '\')"><b>' + esc(u.name || "User") + '</b>'
       + '<span>' + esc([u.username ? "@" + u.username : "", u.contactEmail || u.email || "", u.phone || ""]
           .filter(Boolean).join(" • ")) + '</span>'
       + (u._profileSaved
@@ -1331,7 +1458,8 @@ function renderUsers(){
           + ((typeof u.allowedGroups === "number" && u.allowedGroups > 0) ? u.allowedGroups : 1)
           + ' • 🪙 ' + (u.coins || 0) + ' coins'
           + ' • 👥 ' + (u._inviteEffective != null ? u._inviteEffective : (u.inviteCount || 0)) + ' / 15 invites'
-          + (u.pro ? ' • 🚀 PRO' + (u.proSource ? ' (' + esc(u.proSource) + ')' : '') : '') + '</span>'
+          + (u.pro ? ' • 🚀 PRO' + (u.proSource ? ' (' + esc(u.proSource) + ')' : '') : '')
+          + (u.userWarningsCount ? ' • ⚠️ ' + u.userWarningsCount + ' warning' + (u.userWarningsCount === 1 ? '' : 's') : '') + '</span>'
         : '<span>⚠️ Profile not saved yet — this user should open the latest app once</span>')
       + '</div>'
       + '<button class="smallbtn grey" onclick="viewUser(\'' + u.id + '\')">Profile</button>'
@@ -1343,6 +1471,7 @@ function renderUsers(){
   $("userList").innerHTML = h;
 }
 function viewUser(uid){
+  if(!allUsersOpen) setAllUsersOpen(true, false);
   $("userDetail").innerHTML = '<div class="empty">Loading profile…</div>';
   db.collection("friendUsers").doc(uid).get({source:"server"})
     .catch(function(){ return db.collection("friendUsers").doc(uid).get(); })
@@ -1379,6 +1508,10 @@ function viewUser(uid){
               : "15 invites par Friend Go Pro milta hai (profile boost)");
       h += info("🪙", (u.coins || 0) + " coins",
         "Coin balance • Ads today: " + (u.coinDay === coinTodayKey() ? (u.coinAdsToday || 0) : 0) + " / 5");
+      if(u.userWarningsCount || u.lastUserWarningReason)
+        h += info("⚠️", (u.userWarningsCount || 0) + " warning" + ((u.userWarningsCount || 0) === 1 ? "" : "s"),
+          "Last warning: " + (u.lastUserWarningReason || "")
+          + (u.lastUserWarningAtMs ? " • " + fmtTime(u.lastUserWarningAtMs) : ""));
       var his = DATA.groups.filter(function(g){ return (g.members || []).indexOf(uid) >= 0; });
       h += '<label>His Groups (' + his.length + ')</label>';
       if(!his.length) h += '<div class="empty">No groups</div>';
@@ -1419,23 +1552,165 @@ function setUserPro(uid, give){
 }
 
 /* ---------- Posts / Reports / Feedback ---------- */
+var allProfilePostsOpen = false;
+function setAllProfilePostsOpen(open, scroll){
+  allProfilePostsOpen = !!open;
+  $("posts").classList.toggle("hidden", !allProfilePostsOpen);
+  $("allProfilePostsToggleBtn").setAttribute("aria-expanded", allProfilePostsOpen ? "true" : "false");
+  $("allProfilePostsToggleText").textContent = allProfilePostsOpen ? "Hide" : "Show";
+  if(allProfilePostsOpen) renderPosts();
+  if(scroll){
+    (allProfilePostsOpen ? $("posts") : $("allProfilePostsLauncher"))
+      .scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function toggleAllProfilePosts(){ setAllProfilePostsOpen(!allProfilePostsOpen, true); }
+function showAllProfilePosts(){ setAllProfilePostsOpen(true, true); }
+function hideAllProfilePosts(){ setAllProfilePostsOpen(false, true); }
 function renderPosts(){
   var now = Date.now();
   var live = DATA.posts.filter(function(p){ return !p.expiresAtMs || p.expiresAtMs > now; });
+  $("allProfilePostsCount").textContent = live.length ? "(" + live.length + ")" : "";
+  if(!allProfilePostsOpen) return;
   if(!live.length){ $("postList").innerHTML = '<div class="empty">No live posts</div>'; return; }
   var h = "";
   live.forEach(function(p){
-    h += '<div class="row"><div class="avatar">' + avatarHtml(p.photo, p.name) + '</div>'
-      + '<div class="meta"><b>' + esc(p.name || "User")
+    h += '<div class="row postRow" data-post-id="' + esc(p.id) + '">'
+      + '<div class="avatar" title="Profile kholo" onclick="viewUserFromPost(\'' + esc(p.uid || "") + '\')">' + avatarHtml(p.photo, p.name) + '</div>'
+      + '<div class="meta"><b class="clickable" title="Profile kholo" onclick="viewUserFromPost(\'' + esc(p.uid || "") + '\')">' + esc(p.name || "User")
       + (p.username ? ' <span style="opacity:.7">@' + esc(p.username) + '</span>' : '') + '</b>'
       + '<span>' + fmtTime(p.createdAt || p.createdAtMs)
       + (p.expiresAtMs ? ' • ends ' + fmtTime(p.expiresAtMs) : '') + '</span>'
       + (p.text ? '<span style="opacity:.95">' + esc(p.text) + '</span>' : '')
       + (p.photoUrl ? '<img class="shot" src="' + esc(p.photoUrl) + '" alt="Post photo">' : '')
+      + (p.videoUrl ? '<video class="shot" src="' + esc(p.videoUrl) + '" controls playsinline preload="metadata"></video>' : '')
+      + '<span style="opacity:.65">Long press = Warning option</span>'
       + '</div>'
+      + '<button class="smallbtn grey" onclick="viewUserFromPost(\'' + esc(p.uid || "") + '\')">Profile</button>'
+      + '<button class="smallbtn warn" onclick="openPostActions(\'' + p.id + '\')">⚠️ Warning</button>'
       + '<button class="smallbtn red" onclick="deletePost(\'' + p.id + '\')">Delete post</button></div>';
   });
   $("postList").innerHTML = h;
+  bindPostLongPress();
+}
+/* ---------- Post long-press: Warning + Profile ---------- */
+var warningTargetPost = null;
+function viewUserFromPost(uid){
+  if(!uid){ toast("Is post ke user ki profile nahi mili"); return; }
+  viewUser(uid);
+}
+function findPost(postId){
+  return (DATA.posts || []).filter(function(p){ return p.id === postId; })[0] || null;
+}
+function openPostActions(postId){
+  var p = findPost(postId);
+  if(!p){ toast("Post nahi mili — Refresh dabao"); return; }
+  warningTargetPost = p;
+  $("postActionTitle").textContent = "Post options";
+  $("postActionSub").textContent = (p.name || "User") + " ki post — profile kholo ya warning bhejo.";
+  $("postActionModal").classList.remove("hidden");
+}
+function closePostActions(){ $("postActionModal").classList.add("hidden"); }
+function openWarningTargetProfile(){
+  var uid = warningTargetPost && warningTargetPost.uid;
+  closePostActions();
+  viewUserFromPost(uid || "");
+}
+function warningReasonChanged(){
+  var v = $("warningReasonSelect").value;
+  if(v) $("warningReason").value = v;
+  else { $("warningReason").value = ""; $("warningReason").focus(); }
+}
+function openWarningForm(){
+  if(!warningTargetPost) return;
+  closePostActions();
+  $("warningTitle").textContent = "⚠️ Warning bhejo";
+  $("warningSub").textContent = (warningTargetPost.name || "User")
+    + " ko is post par warning jayegi. Warning Firestore mein save hogi aur user ki profile par count show hoga.";
+  $("warningReasonSelect").selectedIndex = 0;
+  warningReasonChanged();
+  $("warningModal").classList.remove("hidden");
+}
+function closeWarningForm(){ $("warningModal").classList.add("hidden"); }
+function sendUserWarning(){
+  var p = warningTargetPost;
+  if(!p || !p.uid){ toast("User nahi mila — Refresh dabao"); return; }
+  var reason = ($("warningReason").value || "").trim().slice(0, 500);
+  if(reason.length < 5){ toast("Warning reason likho"); return; }
+  if(!confirm('⚠️ "' + (p.name || "User") + '" ko warning bhejein?\n\nReason: ' + reason)) return;
+  var btn = $("sendWarningBtn");
+  btn.disabled = true; btn.textContent = "Bhej raha hai…";
+  var atMs = Date.now();
+  var warning = {
+    uid: p.uid,
+    userName: p.name || "User",
+    username: p.username || "",
+    postId: p.id || "",
+    postText: String(p.text || "").slice(0, 300),
+    postPhotoUrl: p.photoUrl || "",
+    reason: reason,
+    status: "sent",
+    sentBy: me.email || "",
+    createdAtMs: atMs,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  var batch = db.batch();
+  batch.set(db.collection("friendUserWarnings").doc(), warning);
+  batch.set(db.collection("friendUsers").doc(p.uid), {
+    userWarningsCount: firebase.firestore.FieldValue.increment(1),
+    userWarnings: firebase.firestore.FieldValue.arrayUnion({
+      reason: reason, postId: p.id || "", atMs: atMs, by: me.email || ""
+    }),
+    lastUserWarningReason: reason,
+    lastUserWarningAtMs: atMs,
+    lastUserWarningBy: me.email || "",
+    lastUserWarningPostId: p.id || ""
+  }, { merge: true });
+  batch.commit().then(function(){
+    var u = DATA.userMap[p.uid];
+    if(u){
+      u.userWarningsCount = (u.userWarningsCount || 0) + 1;
+      u.lastUserWarningReason = reason;
+      u.lastUserWarningAtMs = atMs;
+    }
+    closeWarningForm();
+    toast("⚠️ Warning bhej di gayi ✅ " + (p.name || "User"));
+    renderUsers();
+  }).catch(function(e){
+    toast(e && e.code === "permission-denied"
+      ? "Warning nahi gayi — friendUserWarnings rules publish nahi hain"
+      : "Warning nahi gayi: " + (e && e.message ? e.message : e));
+  }).then(function(){
+    btn.disabled = false; btn.textContent = "⚠️ Warning bhejo";
+  });
+}
+function bindPostLongPress(){
+  var rows = document.querySelectorAll("#postList .postRow");
+  Array.prototype.forEach.call(rows, function(row){
+    var timer = null, fired = false;
+    function clearTimer(){ if(timer){ clearTimeout(timer); timer = null; } }
+    row.addEventListener("pointerdown", function(e){
+      if(e.target.closest("button,a,video,input,select,textarea")) return;
+      fired = false;
+      clearTimer();
+      timer = setTimeout(function(){
+        fired = true;
+        openPostActions(row.getAttribute("data-post-id"));
+      }, 550);
+    });
+    ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+      row.addEventListener(ev, clearTimer);
+    });
+    row.addEventListener("contextmenu", function(e){
+      if(e.target.closest("button,a,video,input,select,textarea")) return;
+      e.preventDefault();
+      clearTimer();
+      openPostActions(row.getAttribute("data-post-id"));
+    });
+    row.addEventListener("click", function(e){
+      if(fired){ e.preventDefault(); e.stopPropagation(); fired = false; }
+    }, true);
+  });
 }
 function deletePost(postId){
   if(!confirm("Delete this post permanently?")) return;
