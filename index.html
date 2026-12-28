@@ -1537,7 +1537,8 @@ function renderUsers(){
           + ' • 🪙 ' + (u.coins || 0) + ' coins'
           + ' • 👥 ' + (u._inviteEffective != null ? u._inviteEffective : (u.inviteCount || 0)) + ' / 15 invites'
           + (u.pro ? ' • 🚀 PRO' + (u.proSource ? ' (' + esc(u.proSource) + ')' : '') : '')
-          + (u.userWarningsCount ? ' • ⚠️ ' + u.userWarningsCount + ' warning' + (u.userWarningsCount === 1 ? '' : 's') : '') + '</span>'
+          + (u.userWarningsCount ? ' • ⚠️ ' + u.userWarningsCount + ' warning' + (u.userWarningsCount === 1 ? '' : 's') : '')
+          + (activeUserWarnings(u).length ? ' • 🔴 ' + warningOrdinal(activeUserWarnings(u)[activeUserWarnings(u).length-1].n) + ' Warning (24h)' : '') + '</span>'
         : '<span>⚠️ Profile not saved yet — this user should open the latest app once</span>')
       + '</div>'
       + '<button class="smallbtn grey" onclick="viewUser(\'' + u.id + '\')">Profile</button>'
@@ -1586,10 +1587,13 @@ function viewUser(uid){
               : "15 invites par Friend Go Pro milta hai (profile boost)");
       h += info("🪙", (u.coins || 0) + " coins",
         "Coin balance • Ads today: " + (u.coinDay === coinTodayKey() ? (u.coinAdsToday || 0) : 0) + " / 5");
+      cleanupExpiredUserWarnings(uid, u);
+      h += userWarningStripHtml(u);
       if(u.userWarningsCount || u.lastUserWarningReason)
         h += info("⚠️", (u.userWarningsCount || 0) + " warning" + ((u.userWarningsCount || 0) === 1 ? "" : "s"),
           "Last warning: " + (u.lastUserWarningReason || "")
-          + (u.lastUserWarningAtMs ? " • " + fmtTime(u.lastUserWarningAtMs) : ""));
+          + (u.lastUserWarningAtMs ? " • " + fmtTime(u.lastUserWarningAtMs) : "")
+          + (activeUserWarnings(u).length ? " • profile par red patti on hai (24h)" : " • 24 ghante guzar gaye, patti delete ho gayi"));
       var his = DATA.groups.filter(function(g){ return (g.members || []).indexOf(uid) >= 0; });
       h += '<label>His Groups (' + his.length + ')</label>';
       if(!his.length) h += '<div class="empty">No groups</div>';
@@ -1697,55 +1701,138 @@ function openWarningForm(){
   closePostActions();
   $("warningTitle").textContent = "⚠️ Warning bhejo";
   $("warningSub").textContent = (warningTargetPost.name || "User")
-    + " ko is post par warning jayegi. Warning Firestore mein save hogi aur user ki profile par count show hoga.";
+    + " ko is post par warning jayegi. User ki profile ke oper red patti mein First Warning likha aayega, 24 ghante baad khud delete ho jayegi.";
   $("warningReasonSelect").selectedIndex = 0;
   warningReasonChanged();
   $("warningModal").classList.remove("hidden");
 }
 function closeWarningForm(){ $("warningModal").classList.add("hidden"); }
+/* ---------- User warning: profile red strip + 24h delete ---------- */
+var USER_WARNING_MS = 24*60*60*1000;
+function warningOrdinal(n){
+  var words=["","First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth","Ninth","Tenth"];
+  n=Math.max(1,Math.floor(n||1));
+  if(n<words.length) return words[n];
+  var suf=(n%100>=11&&n%100<=13)?"th":(["th","st","nd","rd"][n%10]||"th");
+  return n+suf;
+}
+function activeUserWarnings(u){
+  if(!u) return [];
+  var now=Date.now(), out=[];
+  var list=Array.isArray(u.userWarnings)?u.userWarnings:[];
+  list.forEach(function(w,i){
+    if(!w) return;
+    var at=(typeof w.atMs==="number")?w.atMs:0;
+    if(!at) return;
+    var exp=(typeof w.expiresAtMs==="number"&&w.expiresAtMs>at)?w.expiresAtMs:(at+USER_WARNING_MS);
+    if(exp>now) out.push({reason:w.reason||"",atMs:at,expiresAtMs:exp,
+      n:(typeof w.n==="number"&&w.n>0)?w.n:(i+1)});
+  });
+  if(!out.length && (u.lastUserWarningAtMs||0) > now-USER_WARNING_MS){
+    out.push({reason:u.lastUserWarningReason||"",atMs:u.lastUserWarningAtMs,
+      expiresAtMs:u.lastUserWarningAtMs+USER_WARNING_MS,
+      n:(typeof u.userWarningsCount==="number"&&u.userWarningsCount>0)?u.userWarningsCount:1});
+  }
+  out.sort(function(a,b){ return a.atMs-b.atMs; });
+  return out;
+}
+function userWarningStripHtml(u){
+  var act=activeUserWarnings(u);
+  if(!act.length) return "";
+  var w=act[act.length-1];
+  var n=w.n||((typeof u.userWarningsCount==="number"&&u.userWarningsCount>0)?u.userWarningsCount:act.length);
+  return '<div style="margin:10px 0;padding:12px 16px;border-radius:12px;'
+    +'background:linear-gradient(135deg,#c62828,#e53935);color:#fff;text-align:center">'
+    +'<b style="display:block;font-size:19px">⚠️ '+warningOrdinal(n)+' Warning</b>'
+    +(w.reason?'<span style="display:block;font-size:13px;margin-top:3px">'+esc(w.reason)+'</span>':"")
+    +'<span style="display:block;font-size:13px;margin-top:3px">Profile par red patti • 24 ghante baad khud delete ho jayegi</span></div>';
+}
+function cleanupExpiredUserWarnings(uid,u){
+  /* Expired (24h+) warning Firestore se saaf — Admin rules se.
+     userWarningsCount rehta hai taake agli warning ka number
+     (Second/Third) sahi aaye. */
+  if(!uid||!u) return;
+  var now=Date.now();
+  var list=Array.isArray(u.userWarnings)?u.userWarnings:[];
+  var act=list.filter(function(w){
+    if(!w) return false;
+    var at=(typeof w.atMs==="number")?w.atMs:0;
+    var exp=(typeof w.expiresAtMs==="number"&&w.expiresAtMs>at)?w.expiresAtMs:(at+USER_WARNING_MS);
+    return at&&exp>now;
+  });
+  var lastExpired=(u.lastUserWarningAtMs||0)>0&&(u.lastUserWarningAtMs+USER_WARNING_MS)<=now;
+  if(act.length===list.length && !lastExpired) return;
+  var upd={userWarnings:act};
+  if(!act.length){ upd.lastUserWarningReason=""; upd.lastUserWarningAtMs=0;
+    upd.lastUserWarningBy=""; upd.lastUserWarningPostId=""; }
+  db.collection("friendUsers").doc(uid).set(upd,{merge:true}).catch(function(){});
+  db.collection("friendUserWarnings").where("uid","==",uid).get()
+    .then(function(snap){
+      snap.forEach(function(doc){
+        var d=doc.data()||{};
+        var exp=(typeof d.expiresAtMs==="number")?d.expiresAtMs:((d.createdAtMs||0)+USER_WARNING_MS);
+        if(exp&&exp<=Date.now()) doc.ref.delete().catch(function(){});
+      });
+    }).catch(function(){});
+}
 function sendUserWarning(){
   var p = warningTargetPost;
   if(!p || !p.uid){ toast("User nahi mila — Refresh dabao"); return; }
   var reason = ($("warningReason").value || "").trim().slice(0, 500);
   if(reason.length < 5){ toast("Warning reason likho"); return; }
-  if(!confirm('⚠️ "' + (p.name || "User") + '" ko warning bhejein?\n\nReason: ' + reason)) return;
+  if(!confirm('⚠️ "' + (p.name || "User") + '" ko warning bhejein?\n\nReason: ' + reason
+    + '\n\nUser ki profile ke oper red patti mein warning likha aayega, 24 ghante baad khud delete ho jayegi.')) return;
   var btn = $("sendWarningBtn");
   btn.disabled = true; btn.textContent = "Bhej raha hai…";
   var atMs = Date.now();
-  var warning = {
-    uid: p.uid,
-    userName: p.name || "User",
-    username: p.username || "",
-    postId: p.id || "",
-    postText: String(p.text || "").slice(0, 300),
-    postPhotoUrl: p.photoUrl || "",
-    reason: reason,
-    status: "sent",
-    sentBy: me.email || "",
-    createdAtMs: atMs,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
-  var batch = db.batch();
-  batch.set(db.collection("friendUserWarnings").doc(), warning);
-  batch.set(db.collection("friendUsers").doc(p.uid), {
-    userWarningsCount: firebase.firestore.FieldValue.increment(1),
-    userWarnings: firebase.firestore.FieldValue.arrayUnion({
-      reason: reason, postId: p.id || "", atMs: atMs, by: me.email || ""
-    }),
-    lastUserWarningReason: reason,
-    lastUserWarningAtMs: atMs,
-    lastUserWarningBy: me.email || "",
-    lastUserWarningPostId: p.id || ""
-  }, { merge: true });
-  batch.commit().then(function(){
+  var expiresAtMs = atMs + USER_WARNING_MS;
+  /* Warning number ke liye pehle user doc parho (First/Second…) */
+  db.collection("friendUsers").doc(p.uid).get()
+  .then(function(snap){
+    var cur = snap.exists ? (snap.data() || {}) : {};
+    var n = ((typeof cur.userWarningsCount === "number") ? cur.userWarningsCount : 0) + 1;
+    var warning = {
+      uid: p.uid,
+      userName: p.name || "User",
+      username: p.username || "",
+      postId: p.id || "",
+      postText: String(p.text || "").slice(0, 300),
+      postPhotoUrl: p.photoUrl || "",
+      reason: reason,
+      status: "sent",
+      n: n,
+      sentBy: me.email || "",
+      createdAtMs: atMs,
+      expiresAtMs: expiresAtMs,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    var batch = db.batch();
+    batch.set(db.collection("friendUserWarnings").doc(), warning);
+    batch.set(db.collection("friendUsers").doc(p.uid), {
+      userWarningsCount: firebase.firestore.FieldValue.increment(1),
+      userWarnings: firebase.firestore.FieldValue.arrayUnion({
+        reason: reason, postId: p.id || "", atMs: atMs, by: me.email || "",
+        n: n, expiresAtMs: expiresAtMs
+      }),
+      lastUserWarningReason: reason,
+      lastUserWarningAtMs: atMs,
+      lastUserWarningBy: me.email || "",
+      lastUserWarningPostId: p.id || ""
+    }, { merge: true });
+    return batch.commit().then(function(){ return n; });
+  }).then(function(n){
     var u = DATA.userMap[p.uid];
     if(u){
       u.userWarningsCount = (u.userWarningsCount || 0) + 1;
+      if(!Array.isArray(u.userWarnings)) u.userWarnings = [];
+      u.userWarnings.push({reason: reason, postId: p.id || "", atMs: atMs,
+        by: me.email || "", n: n, expiresAtMs: expiresAtMs});
       u.lastUserWarningReason = reason;
       u.lastUserWarningAtMs = atMs;
     }
     closeWarningForm();
-    toast("⚠️ Warning bhej di gayi ✅ " + (p.name || "User"));
+    toast("⚠️ " + warningOrdinal(n) + " Warning bhej di gayi ✅ " + (p.name || "User")
+      + " — profile par red patti 24 ghante");
     renderUsers();
   }).catch(function(e){
     toast(e && e.code === "permission-denied"
