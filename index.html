@@ -133,6 +133,7 @@ nav{display:none}
       <button class="optionBtn" type="button" data-section="groups" onclick="goSection('groups')"><span class="redBadge" id="groupsBadge"></span><span class="ico">👥</span><span class="name">Groups</span><span class="sub">All groups</span></button>
       <button class="optionBtn" type="button" data-section="users" onclick="showAllUsers()"><span class="redBadge" id="allUsersBadge"></span><span class="ico">👤</span><span class="name">All Users</span><span class="sub">Users list</span></button>
       <button class="optionBtn" type="button" data-section="posts" onclick="showAllProfilePosts()"><span class="redBadge" id="allPostsBadge"></span><span class="ico">📝</span><span class="name">All Profile Posts</span><span class="sub">Users posts</span></button>
+      <button class="optionBtn" type="button" data-section="marketplace" onclick="goSection('marketplace')"><span class="redBadge" id="marketplaceBadge"></span><span class="ico">🛍️</span><span class="name">Marketplace</span><span class="sub">Sab users ke ads</span></button>
       <button class="optionBtn" type="button" data-section="reports" onclick="goSection('reports')"><span class="redBadge" id="reportsBadge"></span><span class="ico">🚩</span><span class="name">Reports</span><span class="sub">User reports</span></button>
       <button class="optionBtn" type="button" data-section="feedback" onclick="goSection('feedback')"><span class="redBadge" id="feedbackBadge"></span><span class="ico">💬</span><span class="name">Feedback</span><span class="sub">Users feedback</span></button>
     </div>
@@ -257,6 +258,16 @@ nav{display:none}
       <label>What is new (optional)</label>
       <textarea id="updNotes" rows="2" maxlength="300" placeholder="e.g. Bug fixes and improvements"></textarea>
       <button class="btn" onclick="adminSaveAppUpdate()">Save app update</button>
+      <h2 style="margin-top:26px">📞 Video / Voice Calls</h2>
+      <p class="help">Calls abhi <b>Coming soon</b> hain — app mein video/voice call band hai.
+      Jab calls chalani hon, yahan <b>On</b> karke Save kar do; khuli app mein bhi calls khud
+      on ho jayengi, nayi APK nahi chahiye. <span id="callsStateNote"></span></p>
+      <label>Calls On / Off</label>
+      <select id="callsEnabledSel">
+        <option value="off">Off — Coming soon</option>
+        <option value="on">On — calls chalengi</option>
+      </select>
+      <button class="btn green" onclick="adminSaveCalls()">📞 Save calls setting</button>
       <h2 style="margin-top:26px">📣 Send Notification to All Users</h2>
       <p class="help">Send an update notification to every user. Open apps get it at once;
       closed apps get it within about a minute if their notification service is running;
@@ -337,6 +348,15 @@ nav{display:none}
       <div id="postList"><div class="empty">Loading…</div></div>
     </div>
 
+    <div class="card adminSection hidden" id="marketplace">
+      <h2>🛍️ Marketplace — Sab Users Ke Ads</h2>
+      <p class="help">Har user ki Sell listing yahan show hoti hai. Listing app mein
+      <b>approval ke bager foran live</b> hoti hai. Ghalat ad ho to yahan se
+      <b>Delete</b> kar do. Purani pending listing ho to <b>Live karo</b> dabao.</p>
+      <input type="text" class="search" id="marketSearch" placeholder="🔍 Search ad / seller…" oninput="renderMarketplaceAdmin()">
+      <div id="marketplaceList"><div class="empty">Loading…</div></div>
+    </div>
+
     <div class="card adminSection hidden" id="reports">
       <h2>🚩 Reports</h2>
       <div id="reportList"><div class="empty">Loading…</div></div>
@@ -397,7 +417,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 var auth = firebase.auth(), db = firebase.firestore();
 var me = null;
 var DATA = { users: [], groups: [], groupReqs: [], coinReqs: [], btReqs: [], adReqs: [],
-             posts: [], reports: [], feedback: [], invites: [], currentAd: {}, userMap: {} };
+             posts: [], reports: [], feedback: [], invites: [], marketplace: [], currentAd: {}, userMap: {} };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
@@ -419,7 +439,7 @@ function avatarHtml(photo, name){
 }
 function coinTodayKey(){ var d = new Date();
   return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
-var ADMIN_SECTIONS = ["payAccounts","coinAd","chatAd","inviteComplete","appUpdate","userPayment","requests","groups","users","posts","reports","feedback"];
+var ADMIN_SECTIONS = ["payAccounts","coinAd","chatAd","inviteComplete","appUpdate","userPayment","requests","groups","users","posts","marketplace","reports","feedback"];
 var activeAdminSection = null;
 function syncAdminNav(){
   var btns = document.querySelectorAll("[data-section]");
@@ -501,6 +521,7 @@ function updateOptionBadges(){
   setBadge("allPostsBadge",(DATA.posts||[]).length);
   setBadge("reportsBadge",(DATA.reports||[]).filter(function(x){ return !x.status || x.status === "open" || x.status === "pending"; }).length);
   setBadge("feedbackBadge",(DATA.feedback||[]).length);
+  setBadge("marketplaceBadge",(DATA.marketplace||[]).length);
   var sp=$("statPosts"); if(sp && !DATA._postsTotal) sp.textContent=(DATA.posts||[]).length;
 }
 
@@ -582,7 +603,8 @@ function loadAll(){
     db.collection("friendInvites").limit(2000).get().catch(function(){ return null; }),
     db.collection("friendAdminAd").doc("chat").get().catch(function(){ return null; }),
     db.collection("friendAdRequests").get().catch(function(){ return null; }),
-    db.collection("friendPayAccounts").doc("main").get().catch(function(){ return null; })
+    db.collection("friendPayAccounts").doc("main").get().catch(function(){ return null; }),
+    db.collection("friendMarketListings").orderBy("createdAtMs","desc").limit(500).get().catch(function(){ return null; })
   ]).then(function(res){
     var users = snapList(res[0]);
     DATA.groups = snapList(res[1]);
@@ -594,6 +616,7 @@ function loadAll(){
     DATA.reports = snapList(res[9]);
     DATA.invites = snapList(res[10]);
     DATA.adReqs = snapList(res[12]);
+    DATA.marketplace = snapList(res[14]);
     /* Jo user friendUsers mein na ho (group member / post / request
        mein aaya ho) wo bhi list mein dikhe, ginti kam na ho. */
     DATA.userMap = {}; DATA.users = [];
@@ -634,7 +657,7 @@ function loadAll(){
       recs.sort(function(a,b){ return (a.createdAtMs || tsMs(a.createdAt) || 0) - (b.createdAtMs || tsMs(b.createdAt) || 0); });
       u._inviteCompleteMs = recs.length >= 15 ? (recs[14].createdAtMs || tsMs(recs[14].createdAt) || 0) : 0;
     });
-    renderRequests(); renderUserPayments(); renderGroups(); renderUsers(); renderInviteComplete(); renderPosts(); renderReports(); renderFeedback(); updateOptionBadges();
+    renderRequests(); renderUserPayments(); renderGroups(); renderUsers(); renderInviteComplete(); renderPosts(); renderMarketplaceAdmin(); renderReports(); renderFeedback(); updateOptionBadges();
     if(db.collection("friendPosts").count){ db.collection("friendPosts").count().get().then(function(c){ DATA._postsTotal=c.data().count; $("statPosts").textContent=DATA._postsTotal; setBadge("allPostsBadge",DATA._postsTotal); }).catch(function(){}); }
     $("loadNote").textContent = "Data loaded ✅ " + fmtTime(Date.now());
     var msgTotal = 0, pending = [];
@@ -914,6 +937,9 @@ function fillUpdateForm(upd){
   $("updVersionCode").value = upd.versionCode || "";
   $("updDownloadUrl").value = upd.downloadUrl || "";
   $("updNotes").value = upd.notes || "";
+  var _ce = upd.callsEnabled === true;
+  $("callsEnabledSel").value = _ce ? "on" : "off";
+  $("callsStateNote").textContent = _ce ? "Abhi calls ON hain." : "Abhi calls OFF (Coming soon) hain.";
   if(upd.notes) $("bcBody").value = upd.notes;
   else if(!$("bcBody").value)
     $("bcBody").value = "A new Friend Go version is available. Tap to download the update.";
@@ -927,10 +953,21 @@ function adminSaveAppUpdate(){
   if(!(vc > 0)){ toast("Write the new version code number, e.g. 134"); return; }
   if(url.indexOf("https://") !== 0){ toast("Paste the full download link starting with https://"); return; }
   var data = { versionName: vn, versionCode: vc, downloadUrl: url, notes: notes,
-               forceUpdate: true, updatedAtMs: Date.now(), updatedBy: me.email || "" };
+               forceUpdate: true, updatedAtMs: Date.now(), updatedBy: me.email || "",
+               callsEnabled: $("callsEnabledSel").value === "on" };
   db.collection("friendAppUpdate").doc("main").set(data).then(function(){
     toast("App update saved ✅ Users on an older version will now see v" + vn);
   }).catch(function(e){ toast("Could not save: " + e.message); });
+}
+function adminSaveCalls(){
+  var on = $("callsEnabledSel").value === "on";
+  db.collection("friendAppUpdate").doc("main").set(
+    { callsEnabled: on, callsUpdatedAtMs: Date.now(), callsUpdatedBy: me.email || "" },
+    { merge: true }).then(function(){
+    $("callsStateNote").textContent = on ? "Abhi calls ON hain." : "Abhi calls OFF (Coming soon) hain.";
+    toast(on ? "Calls ON ho gayi ✅ Ab users video/voice call kar sakenge"
+             : "Calls OFF ho gayi ✅ App mein Coming soon dikhega");
+  }).catch(function(e){ toast("Could not save calls setting: " + e.message); });
 }
 function adminSendBroadcast(){
   var title = ($("bcTitle").value || "").trim();
@@ -1905,6 +1942,44 @@ function renderFeedback(){
       + '<span>' + esc(f.name || "") + ' • ' + esc(f.email || "") + ' • ' + fmtTime(f.createdAt) + '</span></div></div>';
   });
   $("feedbackList").innerHTML = h;
+}
+
+function renderMarketplaceAdmin(){
+  var el = $("marketplaceList"); if(!el) return;
+  var q = (($("marketSearch") && $("marketSearch").value) || "").toLowerCase().trim();
+  var rows = (DATA.marketplace || []).filter(function(x){
+    if(!q) return true;
+    return (String(x.title||"")+" "+String(x.detail||"")+" "+String(x.sellerName||"")+" "+String(x.category||"")).toLowerCase().indexOf(q) >= 0;
+  });
+  if(!rows.length){ el.innerHTML = '<div class="empty">Abhi koi Marketplace ad nahi hai.</div>'; return; }
+  var h = "";
+  rows.forEach(function(x){
+    var live = x.status === "approved";
+    h += '<div class="row">'
+      + (x.photoUrl ? '<img src="' + esc(x.photoUrl) + '" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">'
+                    : '<div style="font-size:30px;flex:none">🛍️</div>')
+      + '<div class="meta"><b style="font-size:15px">' + esc(x.title || "Course") + ' — Rs '
+      + esc(Number(x.price || 0).toLocaleString("en-PK")) + '</b>'
+      + '<span>' + esc(x.category || "Other") + ' • Seller: ' + esc(x.sellerName || "Friend")
+      + ' • ' + fmtTime(x.createdAtMs || x.createdAt) + '</span>'
+      + '<span>' + esc(x.detail || "") + '</span>'
+      + '<span>' + (live ? "🟢 Live hai" : (x.status === "rejected" ? "❌ Rejected" : "⏳ Pending (purani listing)")) + '</span></div>'
+      + (x.sellerUid ? '<button class="smallbtn grey" onclick="viewUser(\'' + x.sellerUid + '\')">Profile</button>' : '')
+      + (!live ? '<button class="smallbtn" style="background:#25d366;color:#06281a" onclick="marketAdminLive(\'' + x.id + '\')">Live karo</button>' : '')
+      + '<button class="smallbtn red" onclick="marketAdminDelete(\'' + x.id + '\')">Delete</button></div>';
+  });
+  el.innerHTML = h;
+}
+function marketAdminLive(id){
+  db.collection("friendMarketListings").doc(id).update({status:"approved", moderatedAtMs:Date.now()})
+    .then(function(){ toast("Ad live ho gaya ✅"); loadAll(); })
+    .catch(function(e){ toast("Nahi hua: " + e.message); });
+}
+function marketAdminDelete(id){
+  if(!confirm("Ye Marketplace ad delete kar dein?")) return;
+  db.collection("friendMarketListings").doc(id).delete()
+    .then(function(){ toast("Ad delete ho gaya ✅"); loadAll(); })
+    .catch(function(e){ toast("Delete nahi hua: " + e.message); });
 }
 </script>
 </body>
