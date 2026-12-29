@@ -125,7 +125,7 @@ nav{display:none}
     <div class="optionGrid" id="optionGrid">
       <button class="optionBtn" type="button" data-section="payAccounts" onclick="goSection('payAccounts')"><span class="ico">💳</span><span class="name">Payment Accounts</span><span class="sub">JazzCash / Easypaisa</span></button>
       <button class="optionBtn" type="button" data-section="coinAd" onclick="goSection('coinAd')"><span class="ico">🎬</span><span class="name">Coin Ad</span><span class="sub">Coins ad setting</span></button>
-      <button class="optionBtn" type="button" data-section="chatAd" onclick="goSection('chatAd')"><span class="ico">💬</span><span class="name">Chat Ad</span><span class="sub">Chats ad setting</span></button>
+      <button class="optionBtn" type="button" data-section="chatAd" onclick="goSection('chatAd')"><span class="ico">📺</span><span class="name">Chat Ad</span><span class="sub">Photo / Video ad lagao</span></button>
       <button class="optionBtn" type="button" data-section="inviteComplete" onclick="goSection('inviteComplete')"><span class="redBadge" id="inviteCompleteBadge"></span><span class="ico">🏆</span><span class="name">Invite Complete</span><span class="sub">15 invites</span></button>
       <button class="optionBtn" type="button" data-section="appUpdate" onclick="goSection('appUpdate')"><span class="ico">🔄</span><span class="name">App Update</span><span class="sub">Version / broadcast</span></button>
       <button class="optionBtn" type="button" data-section="userPayment" onclick="goSection('userPayment')"><span class="redBadge" id="userPaymentBadge"></span><span class="ico">💳</span><span class="name">User Payment</span><span class="sub">Payment details</span></button>
@@ -198,38 +198,31 @@ nav{display:none}
     </div>
 
     <div class="card adminSection hidden" id="chatAd">
-      <h2>💬 Chat Ad — Chats Page Ad</h2>
-      <p class="help">Set your own ad for the <b>Chats page</b> in the app. The ad card shows
-      at the top of the Chats page. When a user taps <b>Watch ad (+10 coins)</b>, this ad plays,
-      <b>10 coins</b> are added after the full ad time, and the next chat ad opens after
-      <b>10 minutes</b>. This is separate from the Coins page ad (5 ads a day, one every hour).
-      Add a photo or a video (upload from phone, or paste a link), a title, and the link that
-      opens when the user taps Open link. If the ad is Off or empty, a demo ad plays instead.
-      Set Ad seconds to your video length.</p>
+      <h2>📺 Chat Ad — Photo / Video</h2>
+      <p class="help">Yahan se <b>Chats page</b> ka ad lagao — sirf <b>photo ya video</b>.
+      User Chats page par <b>Watch ad (+10 coins)</b> dabaye to yehi photo/video chalega,
+      poora ad dekhne par <b>10 coins</b> milenge, agla ad <b>10 minute</b> baad khulega.
+      Photo ya video phone se upload karo, ya link paste karo. Video lagao to
+      <b>Ad seconds</b> video ki lambai ke barabar rakho. Ad Off ho ya photo/video na ho
+      to demo ad chalega.</p>
       <label>Chat ad On / Off</label>
       <select id="chatAdmEnabled">
-        <option value="on">On — this ad plays on the Chats page</option>
-        <option value="off">Off — demo ad plays</option>
+        <option value="on">On — ye photo/video Chats page par chalega</option>
+        <option value="off">Off — demo ad chalega</option>
       </select>
-      <label>Ad title</label>
-      <input type="text" id="chatAdmTitle" maxlength="80" placeholder="e.g. Friend Go — Join our WhatsApp Channel">
-      <label>Ad text (optional)</label>
-      <textarea id="chatAdmText" rows="2" maxlength="240" placeholder="e.g. Daily updates and new version links on our channel."></textarea>
-      <label>Ad photo link (optional)</label>
+      <label>🖼️ Ad photo (phone se upload karo ya link paste karo)</label>
       <input type="text" id="chatAdmImageUrl" maxlength="1000" placeholder="https://… photo link">
       <input type="file" id="chatAdmImageFile" accept="image/*" class="hidden" onchange="chatAdPickImage(this)">
       <button class="btn grey" onclick="document.getElementById('chatAdmImageFile').click()">🖼️ Upload chat ad photo from phone</button>
       <div id="chatAdmImagePreview"></div>
-      <label>Ad video link (optional — video plays instead of photo)</label>
+      <label>🎥 Ad video (phone se upload karo ya link paste karo — video photo ki jagah chalega)</label>
       <input type="text" id="chatAdmVideoUrl" maxlength="1000" placeholder="https://… video link">
       <input type="file" id="chatAdmVideoFile" accept="video/*" class="hidden" onchange="chatAdPickVideo(this)">
       <button class="btn grey" onclick="document.getElementById('chatAdmVideoFile').click()">🎥 Upload chat ad video from phone</button>
       <div id="chatAdmVideoPreview"></div>
-      <label>Open link (tap par ye khulega, optional)</label>
-      <input type="text" id="chatAdmLinkUrl" maxlength="1000" placeholder="https://whatsapp.com/channel/…">
       <label>Ad seconds (5–60, coin itne second baad)</label>
       <input type="number" id="chatAdmSeconds" min="5" max="60" placeholder="15">
-      <button class="btn purple" onclick="adminSaveChatAd()">💬 Save chat ad</button>
+      <button class="btn purple" onclick="adminSaveChatAd()">📺 Save chat ad</button>
       <button class="btn red" onclick="adminRemoveChatAd()">Remove chat ad (demo ad chalega)</button>
     </div>
 
@@ -861,11 +854,8 @@ function adminAdPickVideo(inp){
 function fillChatAdForm(cad){
   cad = cad || {};
   $("chatAdmEnabled").value = cad.enabled === true ? "on" : "off";
-  $("chatAdmTitle").value = cad.title || "";
-  $("chatAdmText").value = cad.text || "";
   $("chatAdmImageUrl").value = cad.imageUrl || "";
   $("chatAdmVideoUrl").value = cad.videoUrl || "";
-  $("chatAdmLinkUrl").value = cad.linkUrl || "";
   $("chatAdmSeconds").value = cad.durationSec || 15;
   $("chatAdmImagePreview").innerHTML = cad.imageUrl
     ? '<img class="media" src="' + esc(cad.imageUrl) + '" alt="Current chat ad photo">' : "";
@@ -874,22 +864,19 @@ function fillChatAdForm(cad){
 }
 function adminSaveChatAd(){
   var enabled = $("chatAdmEnabled").value === "on";
-  var title = ($("chatAdmTitle").value || "").trim().slice(0, 80);
-  var text = ($("chatAdmText").value || "").trim().slice(0, 240);
   var imageUrl = ($("chatAdmImageUrl").value || "").trim();
   var videoUrl = ($("chatAdmVideoUrl").value || "").trim();
-  var linkUrl = ($("chatAdmLinkUrl").value || "").trim();
   var sec = parseInt($("chatAdmSeconds").value, 10);
   if(!(sec >= 5)) sec = 15;
   if(sec > 60) sec = 60;
-  if(!adminAdUrlOk(imageUrl) || !adminAdUrlOk(videoUrl) || !adminAdUrlOk(linkUrl)){
-    toast("Every link must start with https://"); return;
+  if(!adminAdUrlOk(imageUrl) || !adminAdUrlOk(videoUrl)){
+    toast("Photo/video link https:// se shuru hona chahiye"); return;
   }
-  if(enabled && !title && !text && !imageUrl && !videoUrl){
-    toast("Write a chat ad title or add a photo/video first"); return;
+  if(enabled && !imageUrl && !videoUrl){
+    toast("Pehle ad ki photo ya video lagao"); return;
   }
-  var data = { enabled: enabled, title: title, text: text,
-               imageUrl: imageUrl, videoUrl: videoUrl, linkUrl: linkUrl,
+  var data = { enabled: enabled, title: "", text: "",
+               imageUrl: imageUrl, videoUrl: videoUrl, linkUrl: "",
                durationSec: sec, source: "chatManual",
                updatedAtMs: Date.now(), updatedBy: me.email || "" };
   db.collection("friendAdminAd").doc("chat").set(data).then(function(){
