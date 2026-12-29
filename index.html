@@ -134,6 +134,8 @@ nav{display:none}
       <button class="optionBtn" type="button" data-section="users" onclick="showAllUsers()"><span class="redBadge" id="allUsersBadge"></span><span class="ico">👤</span><span class="name">All Users</span><span class="sub">Users list</span></button>
       <button class="optionBtn" type="button" data-section="posts" onclick="showAllProfilePosts()"><span class="redBadge" id="allPostsBadge"></span><span class="ico">📝</span><span class="name">All Profile Posts</span><span class="sub">Users posts</span></button>
       <button class="optionBtn" type="button" data-section="marketplace" onclick="goSection('marketplace')"><span class="redBadge" id="marketplaceBadge"></span><span class="ico">🛍️</span><span class="name">Marketplace</span><span class="sub">Sab users ke ads</span></button>
+      <button class="optionBtn" type="button" data-section="publicStatus" onclick="goSection('publicStatus')"><span class="redBadge" id="publicStatusBadge"></span><span class="ico">🌍</span><span class="name">Public Status</span><span class="sub">Sab users ke public status</span></button>
+      <button class="optionBtn" type="button" data-section="profileStatus" onclick="goSection('profileStatus')"><span class="redBadge" id="profileStatusBadge"></span><span class="ico">👤</span><span class="name">Profile Status</span><span class="sub">Followers wale status</span></button>
       <button class="optionBtn" type="button" data-section="reports" onclick="goSection('reports')"><span class="redBadge" id="reportsBadge"></span><span class="ico">🚩</span><span class="name">Reports</span><span class="sub">User reports</span></button>
       <button class="optionBtn" type="button" data-section="feedback" onclick="goSection('feedback')"><span class="redBadge" id="feedbackBadge"></span><span class="ico">💬</span><span class="name">Feedback</span><span class="sub">Users feedback</span></button>
     </div>
@@ -350,6 +352,30 @@ nav{display:none}
       <div id="marketplaceList"><div class="empty">Loading…</div></div>
     </div>
 
+    <div class="card adminSection hidden" id="publicStatus">
+      <h2>🌍 Public Status — Sab Users Ke Public Status</h2>
+      <p class="help">Jo user app mein <b>Public status</b> lagata hai (Blue Tick roz 1 FREE,
+      warna 10000 coins), woh status yahan show hota hai — user ka naam, time, text,
+      photo/video sab. Status <b>24 ghante</b> live rehta hai, us ke baad app mein nahi
+      dikhta lekin yahan <b>khatam</b> likha show hoga. Ghalat status ho to yahan se
+      <b>Delete</b> kar do.</p>
+      <p class="help" id="publicStatusCount" style="font-weight:800;opacity:1">Total status: …</p>
+      <input type="text" class="search" id="publicStatusSearch" placeholder="🔍 Search user / status…" oninput="renderStatusAdmin('public')">
+      <div id="publicStatusList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card adminSection hidden" id="profileStatus">
+      <h2>👤 Profile Status — Followers Wale Status</h2>
+      <p class="help">Jo user app mein <b>Profile Status</b> lagata hai (free, roz 1, sirf
+      followers ko show hota hai), woh status yahan show hota hai — user ka naam, time,
+      text, photo/video sab. Status <b>24 ghante</b> live rehta hai, us ke baad app mein
+      nahi dikhta lekin yahan <b>khatam</b> likha show hoga. Ghalat status ho to yahan se
+      <b>Delete</b> kar do.</p>
+      <p class="help" id="profileStatusCount" style="font-weight:800;opacity:1">Total status: …</p>
+      <input type="text" class="search" id="profileStatusSearch" placeholder="🔍 Search user / status…" oninput="renderStatusAdmin('profile')">
+      <div id="profileStatusList"><div class="empty">Loading…</div></div>
+    </div>
+
     <div class="card adminSection hidden" id="reports">
       <h2>🚩 Reports</h2>
       <div id="reportList"><div class="empty">Loading…</div></div>
@@ -411,7 +437,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 var auth = firebase.auth(), db = firebase.firestore();
 var me = null;
 var DATA = { users: [], groups: [], groupReqs: [], coinReqs: [], btReqs: [], adReqs: [],
-             posts: [], reports: [], feedback: [], invites: [], marketplace: [], currentAd: {}, userMap: {} };
+             posts: [], reports: [], feedback: [], invites: [], marketplace: [], statuses: [], currentAd: {}, userMap: {} };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
@@ -433,7 +459,7 @@ function avatarHtml(photo, name){
 }
 function coinTodayKey(){ var d = new Date();
   return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
-var ADMIN_SECTIONS = ["payAccounts","coinAd","chatAd","inviteComplete","appUpdate","userPayment","blueTickRequests","requests","users","posts","marketplace","reports","feedback"];
+var ADMIN_SECTIONS = ["payAccounts","coinAd","chatAd","inviteComplete","appUpdate","userPayment","blueTickRequests","requests","users","posts","marketplace","publicStatus","profileStatus","reports","feedback"];
 var activeAdminSection = null;
 function syncAdminNav(){
   var btns = document.querySelectorAll("[data-section]");
@@ -516,6 +542,8 @@ function updateOptionBadges(){
   setBadge("reportsBadge",(DATA.reports||[]).filter(function(x){ return !x.status || x.status === "open" || x.status === "pending"; }).length);
   setBadge("feedbackBadge",(DATA.feedback||[]).length);
   setBadge("marketplaceBadge",(DATA.marketplace||[]).length);
+  setBadge("publicStatusBadge",statusesOfKind("public").length);
+  setBadge("profileStatusBadge",statusesOfKind("profile").length);
   var sp=$("statPosts"); if(sp && !DATA._postsTotal) sp.textContent=(DATA.posts||[]).length;
 }
 
@@ -598,7 +626,8 @@ function loadAll(){
     db.collection("friendAdminAd").doc("chat").get().catch(function(){ return null; }),
     db.collection("friendAdRequests").get().catch(function(){ return null; }),
     db.collection("friendPayAccounts").doc("main").get().catch(function(){ return null; }),
-    db.collection("friendMarketListings").orderBy("createdAtMs","desc").limit(500).get().catch(function(){ return null; })
+    db.collection("friendMarketListings").orderBy("createdAtMs","desc").limit(500).get().catch(function(){ return null; }),
+    db.collection("friendStatus").orderBy("createdAtMs","desc").limit(500).get().catch(function(){ return null; })
   ]).then(function(res){
     var users = snapList(res[0]);
     DATA.groups = snapList(res[1]);
@@ -611,6 +640,7 @@ function loadAll(){
     DATA.invites = snapList(res[10]);
     DATA.adReqs = snapList(res[12]);
     DATA.marketplace = snapList(res[14]);
+    DATA.statuses = snapList(res[15]);
     /* Jo user friendUsers mein na ho (group member / post / request
        mein aaya ho) wo bhi list mein dikhe, ginti kam na ho. */
     DATA.userMap = {}; DATA.users = [];
@@ -634,6 +664,7 @@ function loadAll(){
       if(g.creatorUid) addKnown(g.creatorUid, g.creatorName, "", "");
     });
     DATA.posts.forEach(function(p){ addKnown(p.uid, p.name, p.photo, ""); });
+    DATA.statuses.forEach(function(st){ addKnown(st.uid, st.name, st.photo, ""); });
     [DATA.groupReqs, DATA.coinReqs, DATA.btReqs, DATA.adReqs].forEach(function(list){
       list.forEach(function(r){ addKnown(r.uid, r.name, r.photo, r.email); });
     });
@@ -651,7 +682,7 @@ function loadAll(){
       recs.sort(function(a,b){ return (a.createdAtMs || tsMs(a.createdAt) || 0) - (b.createdAtMs || tsMs(b.createdAt) || 0); });
       u._inviteCompleteMs = recs.length >= 15 ? (recs[14].createdAtMs || tsMs(recs[14].createdAt) || 0) : 0;
     });
-    renderRequests(); renderBlueTickRequests(); renderUserPayments(); renderUsers(); renderInviteComplete(); renderPosts(); renderMarketplaceAdmin(); renderReports(); renderFeedback(); updateOptionBadges();
+    renderRequests(); renderBlueTickRequests(); renderUserPayments(); renderUsers(); renderInviteComplete(); renderPosts(); renderMarketplaceAdmin(); renderStatusAdmin('public'); renderStatusAdmin('profile'); renderReports(); renderFeedback(); updateOptionBadges();
     if(db.collection("friendPosts").count){ db.collection("friendPosts").count().get().then(function(c){ DATA._postsTotal=c.data().count; $("statPosts").textContent=DATA._postsTotal; setBadge("allPostsBadge",DATA._postsTotal); }).catch(function(){}); }
     $("loadNote").textContent = "Data loaded ✅ " + fmtTime(Date.now());
     var msgTotal = 0, pending = [];
@@ -2057,6 +2088,79 @@ function marketAdminDelete(id){
   if(!confirm("Ye Marketplace ad delete kar dein?")) return;
   db.collection("friendMarketListings").doc(id).delete()
     .then(function(){ toast("Ad delete ho gaya ✅"); loadAll(); })
+    .catch(function(e){ toast("Delete nahi hua: " + e.message); });
+}
+
+/* ---------- Public / Profile Status (Awais order 2026-12-29) ----------
+   App status friendStatus collection mein likhti hai:
+   type "public" = Public status, type "profile" = Profile Status.
+   Purane status mein privacy field ho sakta hai, woh bhi check hai.
+   Status 24 ghante live rehta hai; doc delete nahi hota, is liye
+   total count mein khatam walay bhi ginay jate hain aur alag
+   likhe jate hain. Latest 500 status load hote hain. */
+function statusKindOf(st){
+  return (st && (st.type === "public" || st.privacy === "public")) ? "public" : "profile";
+}
+function statusesOfKind(kind){
+  return (DATA.statuses || []).filter(function(st){ return statusKindOf(st) === kind; });
+}
+function statusLiveMs(st){
+  var exp = st.expiresAtMs || ((st.createdAtMs || tsMs(st.createdAt) || 0) + 24*60*60*1000);
+  return exp - Date.now();
+}
+function renderStatusAdmin(kind){
+  var listEl = $(kind + "StatusList"), countEl = $(kind + "StatusCount");
+  if(!listEl) return;
+  var all = statusesOfKind(kind).slice()
+    .sort(function(a,b){ return (b.createdAtMs || tsMs(b.createdAt) || 0) - (a.createdAtMs || tsMs(a.createdAt) || 0); });
+  var live = all.filter(function(st){ return statusLiveMs(st) > 0; }).length;
+  if(countEl){
+    countEl.textContent = "Total status: " + all.length
+      + ((DATA.statuses || []).length >= 500 ? " (latest 500 mein se)" : "")
+      + " • 🟢 Abhi live (24 ghante): " + live
+      + " • ⚪ Khatam: " + (all.length - live);
+  }
+  var q = (($(kind + "StatusSearch") && $(kind + "StatusSearch").value) || "").toLowerCase().trim();
+  var rows = all.filter(function(st){
+    if(!q) return true;
+    return (String(st.name || "") + " " + String(st.text || "")).toLowerCase().indexOf(q) >= 0;
+  });
+  if(!rows.length){
+    listEl.innerHTML = '<div class="empty">Abhi koi '
+      + (kind === "public" ? "public" : "profile") + ' status nahi hai.</div>';
+    return;
+  }
+  var h = "";
+  rows.forEach(function(st){
+    var u = (DATA.userMap || {})[st.uid] || {};
+    var name = st.name || u.name || "User";
+    var photo = st.photo || u.photo || "";
+    var leftMs = statusLiveMs(st);
+    var state = leftMs > 0
+      ? "🟢 Live hai — " + Math.max(1, Math.round(leftMs / 3600000)) + " ghante baqi"
+      : "⚪ Khatam ho gaya (24 ghante poore)";
+    var mediaKind = st.videoUrl ? "🎥 Video status" : (st.imageUrl ? "📷 Photo status" : "✏️ Text status");
+    h += '<div class="row">'
+      + '<div class="avatar">' + avatarHtml(photo, name) + '</div>'
+      + '<div class="meta"><b style="font-size:15px">' + esc(name)
+      + (st.blueTick ? '<span class="tag">✔️ Blue Tick</span>' : '') + '</b>'
+      + '<span>' + (kind === "public" ? "🌍 Public status" : "👤 Profile Status")
+      + ' • ' + mediaKind + ' • ' + fmtTime(st.createdAtMs || st.createdAt) + '</span>'
+      + (u.email ? '<span>' + esc(u.email) + '</span>' : '')
+      + (st.text ? '<span>' + esc(st.text) + '</span>' : '')
+      + '<span>' + state + '</span></div>'
+      + (st.uid ? '<button class="smallbtn grey" onclick="viewUser(\'' + st.uid + '\')">Profile</button>' : '')
+      + '<button class="smallbtn red" onclick="adminDeleteStatus(\'' + st.id + '\')">Delete</button>'
+      + (st.videoUrl ? '<video class="media" controls preload="metadata" src="' + esc(st.videoUrl) + '"></video>' : '')
+      + (!st.videoUrl && st.imageUrl ? '<img class="media" src="' + esc(st.imageUrl) + '" alt="Status photo">' : '')
+      + '</div>';
+  });
+  listEl.innerHTML = h;
+}
+function adminDeleteStatus(id){
+  if(!confirm("Ye status delete kar dein? User ke status se bhi hat jayega.")) return;
+  db.collection("friendStatus").doc(id).delete()
+    .then(function(){ toast("Status delete ho gaya ✅"); loadAll(); })
     .catch(function(e){ toast("Delete nahi hua: " + e.message); });
 }
 </script>
