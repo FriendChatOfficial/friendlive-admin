@@ -133,6 +133,7 @@ nav{display:none}
       <button class="optionBtn" type="button" data-section="blueTickRequests" onclick="goSection('blueTickRequests')"><span class="redBadge" id="blueTickBadge"></span><span class="ico">✔️</span><span class="name">Blue Tick Request</span><span class="sub">Accept / Reject</span></button>
       <button class="optionBtn" type="button" data-section="users" onclick="showAllUsers()"><span class="redBadge" id="allUsersBadge"></span><span class="ico">👤</span><span class="name">All Users</span><span class="sub">Users list</span></button>
       <button class="optionBtn" type="button" data-section="posts" onclick="showAllProfilePosts()"><span class="redBadge" id="allPostsBadge"></span><span class="ico">📝</span><span class="name">All Profile Posts</span><span class="sub">Users posts</span></button>
+      <button class="optionBtn" type="button" data-section="videos" onclick="goSection('videos')"><span class="redBadge" id="videosBadge"></span><span class="ico">🎬</span><span class="name">Videos</span><span class="sub">Sab profiles ki videos</span></button>
       <button class="optionBtn" type="button" data-section="marketplace" onclick="goSection('marketplace')"><span class="redBadge" id="marketplaceBadge"></span><span class="ico">🛍️</span><span class="name">Marketplace</span><span class="sub">Sab users ke ads</span></button>
       <button class="optionBtn" type="button" data-section="publicStatus" onclick="goSection('publicStatus')"><span class="redBadge" id="publicStatusBadge"></span><span class="ico">🌍</span><span class="name">Public Status</span><span class="sub">Sab users ke public status</span></button>
       <button class="optionBtn" type="button" data-section="profileStatus" onclick="goSection('profileStatus')"><span class="redBadge" id="profileStatusBadge"></span><span class="ico">👤</span><span class="name">Profile Status</span><span class="sub">Followers wale status</span></button>
@@ -201,15 +202,15 @@ nav{display:none}
 
     <div class="card adminSection hidden" id="chatAd">
       <h2>📺 Chat Ad — Photo / Video</h2>
-      <p class="help">Yahan se <b>Chats page</b> ka ad lagao — sirf <b>photo ya video</b>.
-      User Chats page par <b>Watch ad (+10 coins)</b> dabaye to yehi photo/video chalega,
+      <p class="help">Yahan se <b>Home page</b> ka ad lagao — sirf <b>photo ya video</b>.
+      User Home page par <b>Watch ad (+10 coins)</b> dabaye to yehi photo/video chalega,
       poora ad dekhne par <b>10 coins</b> milenge, agla ad <b>10 minute</b> baad khulega.
       Photo ya video phone se upload karo, ya link paste karo. Video lagao to
       <b>Ad seconds</b> video ki lambai ke barabar rakho. Ad Off ho ya photo/video na ho
       to demo ad chalega.</p>
       <label>Chat ad On / Off</label>
       <select id="chatAdmEnabled">
-        <option value="on">On — ye photo/video Chats page par chalega</option>
+        <option value="on">On — ye photo/video Home page par chalega</option>
         <option value="off">Off — demo ad chalega</option>
       </select>
       <label>🖼️ Ad photo (phone se upload karo ya link paste karo)</label>
@@ -343,6 +344,17 @@ nav{display:none}
       <div id="postList"><div class="empty">Loading…</div></div>
     </div>
 
+    <div class="card adminSection hidden" id="videos">
+      <h2>🎬 Videos — Sab Profiles Ki Videos</h2>
+      <p class="help">Yahan sirf <b>video wali posts aur reels</b> show hoti hain — photo ya
+      text posts nahi. Har video ke saath user ka naam, email, caption, time aur
+      likes/comments/views aate hain. Ghalat video ho to yahan se <b>Delete video</b> kar do,
+      user ki profile se bhi hat jayegi.</p>
+      <p class="help" id="videosCount" style="font-weight:800;opacity:1">Total videos: …</p>
+      <input type="text" class="search" id="videoSearch" placeholder="🔍 Search user / caption…" oninput="renderVideosAdmin()">
+      <div id="videoList"><div class="empty">Loading…</div></div>
+    </div>
+
     <div class="card adminSection hidden" id="marketplace">
       <h2>🛍️ Marketplace — Sab Users Ke Ads</h2>
       <p class="help">Har user ki Sell listing yahan show hoti hai. Listing app mein
@@ -437,7 +449,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 var auth = firebase.auth(), db = firebase.firestore();
 var me = null;
 var DATA = { users: [], groups: [], groupReqs: [], coinReqs: [], btReqs: [], adReqs: [],
-             posts: [], reports: [], feedback: [], invites: [], marketplace: [], statuses: [], currentAd: {}, userMap: {} };
+             posts: [], videos: [], reports: [], feedback: [], invites: [], marketplace: [], statuses: [], currentAd: {}, userMap: {} };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
@@ -459,7 +471,7 @@ function avatarHtml(photo, name){
 }
 function coinTodayKey(){ var d = new Date();
   return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
-var ADMIN_SECTIONS = ["payAccounts","coinAd","chatAd","inviteComplete","appUpdate","userPayment","blueTickRequests","requests","users","posts","marketplace","publicStatus","profileStatus","reports","feedback"];
+var ADMIN_SECTIONS = ["payAccounts","coinAd","chatAd","inviteComplete","appUpdate","userPayment","blueTickRequests","requests","users","posts","videos","marketplace","publicStatus","profileStatus","reports","feedback"];
 var activeAdminSection = null;
 function syncAdminNav(){
   var btns = document.querySelectorAll("[data-section]");
@@ -504,6 +516,7 @@ function showSection(id, scroll){
   syncAdminNav();
   if(id === "users" && typeof renderUsers === "function") renderUsers();
   if(id === "posts" && typeof renderPosts === "function") renderPosts();
+  if(id === "videos" && typeof renderVideosAdmin === "function") renderVideosAdmin();
   if(scroll !== false){
     var target = $(id);
     if(target) target.scrollIntoView({behavior:"smooth",block:"start"});
@@ -539,6 +552,7 @@ function updateOptionBadges(){
   setBadge("inviteCompleteBadge",invite);
   setBadge("allUsersBadge",(DATA.users||[]).length);
   setBadge("allPostsBadge",(DATA.posts||[]).length);
+  setBadge("videosBadge",(DATA.videos||[]).length);
   setBadge("reportsBadge",(DATA.reports||[]).filter(function(x){ return !x.status || x.status === "open" || x.status === "pending"; }).length);
   setBadge("feedbackBadge",(DATA.feedback||[]).length);
   setBadge("marketplaceBadge",(DATA.marketplace||[]).length);
@@ -614,6 +628,7 @@ function loadAll(){
   Promise.all([
     serverGet(db.collection("friendUsers")),
     serverGet(db.collection("friendGroups")),
+    db.collection("groups").get().catch(function(){ return null; }),
     db.collection("friendFeedback").orderBy("createdAt","desc").limit(30).get().catch(function(){ return null; }),
     db.collection("friendGroupRequests").get().catch(function(){ return null; }),
     db.collection("friendCoinRequests").get().catch(function(){ return null; }),
@@ -630,17 +645,35 @@ function loadAll(){
     db.collection("friendStatus").orderBy("createdAtMs","desc").limit(500).get().catch(function(){ return null; })
   ]).then(function(res){
     var users = snapList(res[0]);
-    DATA.groups = snapList(res[1]);
-    DATA.feedback = snapList(res[2]);
-    DATA.groupReqs = snapList(res[3]);
-    DATA.coinReqs = snapList(res[4]);
-    DATA.btReqs = snapList(res[5]);
-    DATA.posts = snapList(res[8]);
-    DATA.reports = snapList(res[9]);
-    DATA.invites = snapList(res[10]);
-    DATA.adReqs = snapList(res[12]);
-    DATA.marketplace = snapList(res[14]);
-    DATA.statuses = snapList(res[15]);
+    /* v3.5.44: purane groups `groups` collection mein hain,
+       naye `friendGroups` mein — dono Admin mein dikhen,
+       dono delete hon. */
+    var _fg = snapList(res[1]); _fg.forEach(function(g){ g._collection = "friendGroups"; });
+    var _og = snapList(res[2]); _og.forEach(function(g){
+      g._collection = "groups";
+      if(!g.name) g.name = g.groupName || g.title || "Group";
+      if(!g.photoUrl) g.photoUrl = g.photo || g.photoThumb || g.imageUrl || "";
+      if(!g.creatorUid) g.creatorUid = g.createdBy || g.ownerUid || "";
+      if(!Array.isArray(g.members))
+        g.members = Array.isArray(g.memberUids) ? g.memberUids : [];
+    });
+    var _seen = {}; DATA.groups = [];
+    _og.concat(_fg).forEach(function(g){
+      if(_seen[g.id]){ /* naya wala jeetay */
+        DATA.groups = DATA.groups.filter(function(x){ return x.id !== g.id; });
+      }
+      _seen[g.id] = true; DATA.groups.push(g);
+    });
+    DATA.feedback = snapList(res[3]);
+    DATA.groupReqs = snapList(res[4]);
+    DATA.coinReqs = snapList(res[5]);
+    DATA.btReqs = snapList(res[6]);
+    DATA.posts = snapList(res[9]);
+    DATA.reports = snapList(res[10]);
+    DATA.invites = snapList(res[11]);
+    DATA.adReqs = snapList(res[13]);
+    DATA.marketplace = snapList(res[15]);
+    DATA.statuses = snapList(res[16]);
     /* Jo user friendUsers mein na ho (group member / post / request
        mein aaya ho) wo bhi list mein dikhe, ginti kam na ho. */
     DATA.userMap = {}; DATA.users = [];
@@ -671,10 +704,10 @@ function loadAll(){
     DATA.users.sort(function(a,b){ return String(a.name || "").localeCompare(String(b.name || "")); });
     $("statUsers").textContent = DATA.users.length;
     $("statGroups").textContent = DATA.groups.length;
-    fillAdForm(res[7] && res[7].exists ? res[7].data() : {});
-    fillPayAccounts(res[13] && res[13].exists ? res[13].data() : {});
-    fillChatAdForm(res[11] && res[11].exists ? res[11].data() : {});
-    fillUpdateForm(res[6] && res[6].exists ? res[6].data() : {});
+    fillAdForm(res[8] && res[7].exists ? res[7].data() : {});
+    fillPayAccounts(res[14] && res[13].exists ? res[13].data() : {});
+    fillChatAdForm(res[12] && res[11].exists ? res[11].data() : {});
+    fillUpdateForm(res[7] && res[6].exists ? res[6].data() : {});
     DATA.users.forEach(function(u){
       var recs = DATA.invites.filter(function(x){ return x.inviterUid === u.id; });
       u._inviteRecords = recs.length;
@@ -682,12 +715,14 @@ function loadAll(){
       recs.sort(function(a,b){ return (a.createdAtMs || tsMs(a.createdAt) || 0) - (b.createdAtMs || tsMs(b.createdAt) || 0); });
       u._inviteCompleteMs = recs.length >= 15 ? (recs[14].createdAtMs || tsMs(recs[14].createdAt) || 0) : 0;
     });
-    renderRequests(); renderBlueTickRequests(); renderUserPayments(); renderUsers(); renderInviteComplete(); renderPosts(); renderMarketplaceAdmin(); renderStatusAdmin('public'); renderStatusAdmin('profile'); renderReports(); renderFeedback(); updateOptionBadges();
+    DATA.videos = (DATA.posts || []).filter(isVideoPost);
+    renderRequests(); renderBlueTickRequests(); renderUserPayments(); renderUsers(); renderInviteComplete(); renderPosts(); renderVideosAdmin(); renderMarketplaceAdmin(); renderStatusAdmin('public'); renderStatusAdmin('profile'); renderReports(); renderFeedback(); updateOptionBadges();
     if(db.collection("friendPosts").count){ db.collection("friendPosts").count().get().then(function(c){ DATA._postsTotal=c.data().count; $("statPosts").textContent=DATA._postsTotal; setBadge("allPostsBadge",DATA._postsTotal); }).catch(function(){}); }
     $("loadNote").textContent = "Data loaded ✅ " + fmtTime(Date.now());
+    loadAdminVideos();
     var msgTotal = 0, pending = [];
     DATA.groups.forEach(function(g){
-      pending.push(db.collection("friendGroups").doc(g.id).collection("messages").get()
+      pending.push(db.collection(g._collection || "friendGroups").doc(g.id).collection("messages").get()
         .then(function(ms){ msgTotal += ms.size; }).catch(function(){}));
     });
     return Promise.all(pending).then(function(){ $("statMsgs").textContent = msgTotal; });
@@ -881,7 +916,7 @@ function adminAdPickVideo(inp){
   }).catch(function(e){ toast("Video upload failed: " + e.message); });
 }
 
-/* ---------- Chat Ad (Chats page, har 10 minute, +10 coins) ---------- */
+/* ---------- Chat Ad (Home page, har 10 minute, +10 coins) ---------- */
 function fillChatAdForm(cad){
   cad = cad || {};
   $("chatAdmEnabled").value = cad.enabled === true ? "on" : "off";
@@ -911,7 +946,7 @@ function adminSaveChatAd(){
                durationSec: sec, source: "chatManual",
                updatedAtMs: Date.now(), updatedBy: me.email || "" };
   db.collection("friendAdminAd").doc("chat").set(data).then(function(){
-    toast(enabled ? "Chat ad saved ✅ Users will now see this ad on the Chats page"
+    toast(enabled ? "Chat ad saved ✅ Users will now see this ad on the Home page"
                   : "Chat ad saved (Off) ✅ Demo ad will play");
     fillChatAdForm(data);
   }).catch(function(e){
@@ -920,7 +955,7 @@ function adminSaveChatAd(){
   });
 }
 function adminRemoveChatAd(){
-  if(!confirm("Remove your chat ad? Users will see the demo ad again on the Chats page.")) return;
+  if(!confirm("Remove your chat ad? Users will see the demo ad again on the Home page.")) return;
   db.collection("friendAdminAd").doc("chat")
     .set({ enabled: false, updatedAtMs: Date.now(), updatedBy: me.email || "" }, { merge: true })
     .then(function(){ toast("Chat ad removed ✅ Demo ad will play"); loadAll(); })
@@ -1382,7 +1417,7 @@ function renderGroups(){
       + '<div class="meta"><b>' + esc(g.name || "Group")
       + ((g.blueTickUntilMs || 0) > Date.now() ? '<span class="tag">✔ Blue Tick</span>' : '')
       + (n > 0 ? '<span class="tag red">⚠️ ' + n + '/3</span>' : '') + '</b>'
-      + '<span>' + (g.members || []).length + ' members • Created by: ' + esc(g.creatorName || "")
+      + '<span>' + Math.max((g.members || []).length, g.memberCount || 0) + ' members • Created by: ' + esc(g.creatorName || "")
       + ' • Warnings: ' + n + ' / 3'
       + (g.description ? ' • ' + esc(g.description) : '') + '</span></div>'
       + '<button class="smallbtn grey" onclick="viewGroupMsgs(\'' + g.id + '\')">Messages</button>'
@@ -1399,23 +1434,29 @@ function viewGroupMsgs(gid){
   $("groupMsgs").innerHTML = '<label>Messages — ' + esc(g ? g.name : "") + ' (latest 100)</label>'
     + '<div class="empty">Loading messages…</div>';
   $("groupMsgs").scrollIntoView({ behavior: "smooth" });
-  db.collection("friendGroups").doc(gid).collection("messages")
+  var _coll = (g && g._collection) || "friendGroups";
+  db.collection(_coll).doc(gid).collection("messages")
     .orderBy("createdAtMs", "desc").limit(100).get()
     .catch(function(){
-      return db.collection("friendGroups").doc(gid).collection("messages")
-        .orderBy("createdAt", "desc").limit(100).get();
+      return db.collection(_coll).doc(gid).collection("messages")
+        .limit(100).get();
+    })
+    .then(function(snap){
+      if(snap && !snap.empty) return snap;
+      return db.collection("groupMessages").where("groupId","==",gid)
+        .limit(100).get().catch(function(){ return snap; });
     })
     .then(function(snap){
       var msgs = snapList(snap).reverse();
       var h = '<label>Messages — ' + esc(g ? g.name : "") + ' (latest ' + msgs.length + ')</label>';
       if(!msgs.length) h += '<div class="empty">No messages</div>';
       msgs.forEach(function(m){
-        h += '<div class="msg"><b>' + esc(m.senderName || "User") + '</b> '
+        h += '<div class="msg"><b>' + esc(m.senderName || m.fromName || "User") + '</b> '
           + '<span style="opacity:.6;font-size:12.5px">' + fmtTime(m.createdAt || m.createdAtMs) + '</span><br>';
         if(m.deleted) h += '<i style="opacity:.65">Message deleted</i>';
         else {
           if(m.text) h += esc(m.text);
-          if(m.photoUrl) h += '<img src="' + esc(m.photoUrl) + '" alt="Photo">';
+          if(m.photoUrl || m.imageUrl) h += '<img src="' + esc(m.photoUrl || m.imageUrl) + '" alt="Photo">';
           if(m.videoUrl) h += '<video src="' + esc(m.videoUrl) + '" controls playsinline preload="metadata"></video>';
           if(m.audioUrl) h += '<audio src="' + esc(m.audioUrl) + '" controls preload="none"></audio>';
           else if(m.audioData) h += '🎤 Voice message';
@@ -1429,17 +1470,61 @@ function viewGroupMsgs(gid){
       $("groupMsgs").innerHTML = '<div class="empty">Could not load messages: ' + esc(e.message) + '</div>';
     });
 }
-function deleteGroupCompletely(gid){
-  var ref = db.collection("friendGroups").doc(gid);
+function deleteSubcollection(ref, name){
   function delBatch(){
-    return ref.collection("messages").limit(400).get().then(function(snap){
+    return ref.collection(name).limit(400).get().then(function(snap){
       if(snap.empty) return null;
       var batch = db.batch();
       snap.forEach(function(d){ batch.delete(d.ref); });
       return batch.commit().then(delBatch);
-    });
+    }).catch(function(){ return null; });
   }
-  return delBatch().then(function(){ return ref.delete(); });
+  return delBatch();
+}
+function deleteGroupCompletely(gid){
+  /* v3.5.44: group dono collections (groups + friendGroups)
+     se delete ho, messages/reports saaf hon, creator ka
+     groupsCreated counter reset ho taake woh naya 1 group
+     bana sakay. Pehle sirf friendGroups delete hota tha —
+     purana group `groups` mein reh jata tha, is liye Report
+     se delete nahi hota tha. */
+  var g = findGroup(gid) || {};
+  var creatorUid = g.creatorUid || g.createdBy || g.ownerUid || "";
+  var jobs = [];
+  ["groups","friendGroups"].forEach(function(coll){
+    var ref = db.collection(coll).doc(gid);
+    jobs.push(ref.get().then(function(snap){
+      if(!snap.exists) return null;
+      var d = snap.data() || {};
+      if(!creatorUid) creatorUid = d.creatorUid || d.createdBy || d.ownerUid || "";
+      return Promise.all(["messages","members","joinRequests"].map(function(n){
+        return deleteSubcollection(ref, n);
+      })).then(function(){ return ref.delete(); });
+    }));
+  });
+  ["groupId","gid"].forEach(function(field){
+    jobs.push(db.collection("groupMessages").where(field,"==",gid).get()
+      .then(function(snap){
+        if(snap.empty) return null;
+        var batch = db.batch();
+        snap.forEach(function(d){ batch.delete(d.ref); });
+        return batch.commit();
+      }).catch(function(){ return null; }));
+  });
+  jobs.push(db.collection("friendReports").where("groupId","==",gid).get()
+    .then(function(snap){
+      if(snap.empty) return null;
+      var batch = db.batch();
+      snap.forEach(function(d){ batch.delete(d.ref); });
+      return batch.commit();
+    }).catch(function(){ return null; }));
+  return Promise.all(jobs).then(function(){
+    if(creatorUid)
+      return db.collection("friendUsers").doc(creatorUid)
+        .set({ groupsCreated: 0, allowedGroups: 1 }, { merge: true })
+        .catch(function(){});
+    return null;
+  });
 }
 function deleteGroup(gid){
   var g = findGroup(gid);
@@ -1448,6 +1533,19 @@ function deleteGroup(gid){
     .then(function(){ toast("Group deleted ✅"); loadAll(); })
     .catch(function(e){ toast("Could not delete: " + e.message); });
 }
+function deleteReportedGroup(reportId, gid){
+  if(!gid){ toast("Is report mein group id nahi hai"); return; }
+  var g = findGroup(gid);
+  if(!confirm('Delete reported group "' + (g ? g.name : gid)
+    + '" permanently? All messages and its reports will also be deleted.')) return;
+  deleteGroupCompletely(gid)
+    .then(function(){
+      return db.collection("friendReports").doc(reportId).delete()
+        .catch(function(){});
+    })
+    .then(function(){ toast("Reported group deleted ✅"); loadAll(); })
+    .catch(function(e){ toast("Could not delete group: " + e.message); });
+}
 function warnGroup(gid){
   var g = findGroup(gid);
   var name = g ? (g.name || "this group") : "this group";
@@ -1455,7 +1553,7 @@ function warnGroup(gid){
     "Please follow the group rules");
   if(reason === null) return;
   reason = reason.trim() || "Please follow the group rules";
-  var ref = db.collection("friendGroups").doc(gid);
+  var ref = db.collection((g && g._collection) || "friendGroups").doc(gid);
   ref.get().then(function(snap){
     if(!snap.exists){ toast("Group not found"); return null; }
     var data = snap.data();
@@ -1497,7 +1595,7 @@ function clearWarnings(gid){
   var g = findGroup(gid);
   var name = g ? (g.name || "this group") : "this group";
   if(!confirm('Clear all warnings of "' + name + '"? The warning count will go back to 0 / 3.')) return;
-  db.collection("friendGroups").doc(gid).update(
+  db.collection((g && g._collection) || "friendGroups").doc(gid).update(
     { warningsCount: 0, warnings: [], lastWarningReason: "", lastWarningAtMs: 0, lastWarningBy: "" })
   .then(function(){ toast("Warnings cleared ✅"); loadAll(); })
   .catch(function(e){
@@ -2023,6 +2121,192 @@ function deletePost(postId){
     .then(function(){ toast("Post deleted ✅"); loadAll(); })
     .catch(function(e){ toast("Could not delete post: " + e.message); });
 }
+
+/* ---------- 🎬 Videos: sirf sab profiles ki video posts/reels ----------
+   Photo/text posts yahan nahi aati. Dedicated queries is liye hain
+   taake latest-100 posts se purani videos bhi show hon aur badge
+   ki ginti asal ho. */
+function isVideoPost(p){
+  if(!p) return false;
+  if(p.videoUrl) return true;
+  var t = String(p.postType || "").toLowerCase();
+  return t === "reel" || t === "video";
+}
+function videoOwnerUid(p){
+  return (p && (p.uid || p.ownerUid || p.authorUid || p.userId)) || "";
+}
+function videoPosterUrl(p){
+  if(p && (p.thumbUrl || p.thumbnailUrl)) return p.thumbUrl || p.thumbnailUrl;
+  var u = String((p && p.videoUrl) || "");
+  if(u.indexOf("res.cloudinary.com") >= 0 && u.indexOf("/video/upload/") >= 0){
+    var base = u.replace("/video/upload/", "/video/upload/so_1,w_720,c_limit/");
+    return base.replace(/\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i, ".jpg");
+  }
+  return (p && p.photoUrl) || "";
+}
+function videoCountValue(p, names){
+  for(var i = 0; i < names.length; i++){
+    var v = p ? p[names[i]] : null;
+    if(typeof v === "number" && isFinite(v)) return v;
+    if(Array.isArray(v)) return v.length;
+    if(v && typeof v === "object") return Object.keys(v).length;
+  }
+  return null;
+}
+function loadAdminVideos(){
+  if(!me || !isAdminEmail(me.email)) return;
+  var jobs = [
+    db.collection("friendPosts").where("videoUrl", ">", "").limit(1000).get()
+      .catch(function(){ return null; }),
+    db.collection("friendPosts").where("postType", "in", ["reel", "video"]).limit(1000).get()
+      .catch(function(){ return null; })
+  ];
+  Promise.all(jobs).then(function(res){
+    if(!res[0] && !res[1]) return; /* fallback DATA.posts wali list rehti hai */
+    var seen = {}, out = [];
+    res.forEach(function(snap){
+      snapList(snap).forEach(function(p){
+        if(!isVideoPost(p) || seen[p.id]) return;
+        seen[p.id] = true; out.push(p);
+      });
+    });
+    out.sort(function(a, b){
+      return (b.createdAtMs || tsMs(b.createdAt) || 0)
+           - (a.createdAtMs || tsMs(a.createdAt) || 0);
+    });
+    DATA.videos = out;
+    DATA._videosCapped = out.length >= 1000;
+    out.forEach(function(p){
+      var uid = videoOwnerUid(p);
+      if(uid && !DATA.userMap[uid])
+        DATA.userMap[uid] = { id: uid, name: p.name || "User",
+          photo: p.photo || "", email: p.email || "", _profileSaved: false };
+    });
+    renderVideosAdmin();
+    updateOptionBadges();
+  }).catch(function(){});
+}
+function videoStatsText(p){
+  var st = (DATA._videoStats || {})[p.id] || {};
+  function val(stored, loaded){
+    if(stored != null) return stored;
+    return loaded != null ? loaded : "…";
+  }
+  return "❤️ " + val(videoCountValue(p, ["likesCount","likeCount","likes"]), st.likes)
+    + " likes • 💬 " + val(videoCountValue(p, ["commentsCount","commentCount","comments"]), st.comments)
+    + " comments • 👁️ " + val(videoCountValue(p, ["viewsCount","viewCount","views"]), st.views)
+    + " views";
+}
+function loadVideoStats(p){
+  if(!p || !p.id) return;
+  DATA._videoStats = DATA._videoStats || {};
+  if(DATA._videoStats[p.id]) return;
+  var need = [];
+  if(videoCountValue(p, ["likesCount","likeCount","likes"]) == null) need.push("likes");
+  if(videoCountValue(p, ["commentsCount","commentCount","comments"]) == null) need.push("comments");
+  if(videoCountValue(p, ["viewsCount","viewCount","views"]) == null) need.push("views");
+  var st = DATA._videoStats[p.id] = {};
+  if(!need.length) return;
+  var ref = db.collection("friendPosts").doc(p.id);
+  need.forEach(function(kind){
+    var col = ref.collection(kind);
+    var job = col.count
+      ? col.count().get().then(function(snap){
+          return (snap.data() && snap.data().count) || 0; })
+      : col.get().then(function(snap){ return snap.size; });
+    job.then(function(n){
+      st[kind] = n;
+      var el = document.querySelector('[data-video-stats="' + p.id + '"]');
+      if(el) el.textContent = videoStatsText(p);
+    }).catch(function(){
+      st[kind] = 0;
+      var el = document.querySelector('[data-video-stats="' + p.id + '"]');
+      if(el) el.textContent = videoStatsText(p);
+    });
+  });
+}
+function renderVideosAdmin(){
+  var listEl = $("videoList"), countEl = $("videosCount");
+  if(!listEl) return;
+  var all = (DATA.videos || []).filter(isVideoPost).slice()
+    .sort(function(a, b){
+      return (b.createdAtMs || tsMs(b.createdAt) || 0)
+           - (a.createdAtMs || tsMs(a.createdAt) || 0);
+    });
+  if(countEl) countEl.textContent = "Total videos: " + all.length
+    + (DATA._videosCapped ? " (latest 1000 mein se)" : "");
+  var q = (($("videoSearch") && $("videoSearch").value) || "").toLowerCase().trim();
+  var rows = all.filter(function(p){
+    if(!q) return true;
+    var u = (DATA.userMap || {})[videoOwnerUid(p)] || {};
+    return (String(p.name || u.name || "") + " " + String(p.username || u.username || "")
+      + " " + String(p.email || u.email || "") + " "
+      + String(p.text || p.caption || p.title || "") + " " + String(p.id || ""))
+      .toLowerCase().indexOf(q) >= 0;
+  });
+  if(!rows.length){
+    listEl.innerHTML = '<div class="empty">'
+      + (q ? "Search se koi video nahi mili." : "Abhi kisi profile par koi video nahi hai.")
+      + '</div>';
+    return;
+  }
+  var h = "";
+  rows.forEach(function(p){
+    var uid = videoOwnerUid(p);
+    var u = (DATA.userMap || {})[uid] || {};
+    var name = p.name || u.name || "User";
+    var photo = p.photo || u.photo || "";
+    var email = p.email || u.email || "";
+    var caption = p.text || p.caption || p.title || "";
+    var poster = videoPosterUrl(p);
+    h += '<div class="row">'
+      + '<div class="avatar">' + avatarHtml(photo, name) + '</div>'
+      + '<div class="meta"><b style="font-size:15px">' + esc(name)
+      + ((p.username || u.username)
+          ? ' <span style="opacity:.7">@' + esc(p.username || u.username) + '</span>' : '')
+      + '</b>'
+      + (email ? '<span>' + esc(email) + '</span>' : '')
+      + '<span>' + (String(p.postType || "").toLowerCase() === "reel" ? "🎬 Reel" : "🎥 Video")
+      + ' • ' + fmtTime(p.createdAtMs || p.createdAt) + '</span>'
+      + (caption ? '<span style="opacity:.95">' + esc(caption) + '</span>' : '')
+      + '<span data-video-stats="' + esc(p.id) + '">' + esc(videoStatsText(p)) + '</span></div>'
+      + (uid ? '<button class="smallbtn grey" onclick="viewUser(\'' + esc(uid) + '\')">Profile</button>' : '')
+      + '<button class="smallbtn red" onclick="deleteAdminVideo(\'' + esc(p.id) + '\')">🗑️ Delete video</button>'
+      + (p.videoUrl
+          ? '<video class="media" controls playsinline preload="metadata"'
+            + (poster ? ' poster="' + esc(poster) + '"' : '')
+            + ' src="' + esc(p.videoUrl) + '"></video>'
+          : (poster ? '<img class="media" src="' + esc(poster) + '" alt="Video thumbnail">' : ''))
+      + '</div>';
+  });
+  listEl.innerHTML = h;
+  rows.slice(0, 100).forEach(loadVideoStats);
+}
+function deleteAdminVideo(postId){
+  var p = (DATA.videos || []).filter(function(x){ return x.id === postId; })[0];
+  if(!confirm('Delete this video permanently?'
+      + (p ? '\n\n' + (p.name || "User") + " ki video profile, Home aur Reels se hat jayegi." : "")))
+    return;
+  var ref = db.collection("friendPosts").doc(postId);
+  var subs = ["likes", "comments", "views", "saves", "reactions"];
+  var jobs = subs.map(function(kind){
+    return ref.collection(kind).get().then(function(snap){
+      var batch = db.batch(), n = 0;
+      snap.forEach(function(doc){ if(n < 400){ batch.delete(doc.ref); n++; } });
+      return n ? batch.commit() : null;
+    }).catch(function(){ return null; });
+  });
+  Promise.all(jobs).then(function(){ return ref.delete(); })
+    .then(function(){
+      DATA.videos = (DATA.videos || []).filter(function(x){ return x.id !== postId; });
+      DATA.posts = (DATA.posts || []).filter(function(x){ return x.id !== postId; });
+      if(DATA._videoStats) delete DATA._videoStats[postId];
+      toast("Video delete ho gayi ✅");
+      renderVideosAdmin();
+      updateOptionBadges();
+    })
+    .catch(function(e){ toast("Video delete nahi hui: " + e.message); });
+}
 function renderReports(){
   if(!DATA.reports.length){ $("reportList").innerHTML = '<div class="empty">No reports</div>'; return; }
   var h = "";
@@ -2033,7 +2317,10 @@ function renderReports(){
       + '<span>Reason: ' + esc(r.reason || "") + '</span>'
       + '<span>Reported by ' + esc(r.reporterName || "User") + ' • '
       + fmtTime(r.createdAt || r.createdAtMs) + '</span></div>'
-      + '<button class="smallbtn red" onclick="deleteReport(\'' + r.id + '\')">Delete</button></div>';
+      + (r.type === "group" && r.groupId
+          ? '<button class="smallbtn red" onclick="deleteReportedGroup(\'' + r.id + '\',\'' + r.groupId + '\')">🗑️ Delete group</button>'
+          : '')
+      + '<button class="smallbtn grey" onclick="deleteReport(\'' + r.id + '\')">Delete report</button></div>';
   });
   $("reportList").innerHTML = h;
 }
